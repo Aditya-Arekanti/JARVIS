@@ -1456,6 +1456,7 @@ class FastAgent:
                         detail = f"HTTP bridge returned status {response.status_code}."
                     return {"ok": False, "error": "Screen view failed: " + detail[:260]}
                 return {"ok": True, "answer": str(data.get("response", "")).strip()[:5000],
+                        "action_status": data.get("action_status", "NOT_APPLICABLE"),
                         "perception": data.get("perception", "accessibility_json"),
                         "storage": "RAM only; snapshot discarded after analysis"}
             except requests.exceptions.Timeout:

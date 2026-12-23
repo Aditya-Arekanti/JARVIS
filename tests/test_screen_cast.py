@@ -141,14 +141,70 @@ class ScreenCastReceiverTests(unittest.TestCase):
         receiver.latest_frame.return_value = (None, 0)
         answers = iter([
             '{"status":"action","action":"click_element","element_index":7}',
-            "The Settings page is now open."
+            '{"status":"verified","reason":"The Settings page is now visible."}'
         ])
         result = handle_screen_request("open Settings", lambda prompt: next(answers), receiver=receiver)
-        self.assertIn("Action executed", result)
+        self.assertTrue(result.startswith("[VERIFIED]"))
         self.assertEqual(receiver.control.call_args_list[1].args[0], {
             "action": "click_element", "element_index": 7
         })
         self.assertEqual(receiver.control.call_count, 3)
+
+    def test_action_verification_not_verified_is_not_reported_as_success(self):
+        before = {"ok": True, "type": "screen_accessibility", "elements": [
+            {"element_index": 7, "text": "Settings", "clickable": True}
+        ]}
+        receiver = MagicMock()
+        receiver.latest_frame.return_value = (None, 0)
+        receiver.control.side_effect = [
+            before, {"ok": True},
+            {"ok": True, "type": "screen_accessibility", "elements": [
+                {"element_index": 7, "text": "Settings", "clickable": True}
+            ]},
+        ]
+        answers = iter([
+            '{"status":"action","action":"click_element","element_index":7}',
+            '{"status":"not_verified","reason":"The Settings page did not open."}',
+        ])
+        result = handle_screen_request("open Settings", lambda prompt: next(answers), receiver=receiver)
+        self.assertTrue(result.startswith("[NOT_VERIFIED]"))
+
+    def test_action_verification_snapshot_failure_is_uncertain(self):
+        before = {"ok": True, "type": "screen_accessibility", "elements": [
+            {"element_index": 7, "text": "Settings", "clickable": True}
+        ]}
+        receiver = MagicMock()
+        receiver.latest_frame.return_value = (None, 0)
+        receiver.control.side_effect = [
+            before,
+            {"ok": True},
+            {"ok": False, "error": "Accessibility disconnected"},
+        ]
+        answers = iter([
+            '{"status":"action","action":"click_element","element_index":7}',
+        ])
+        result = handle_screen_request(
+            "open Settings", lambda prompt: next(answers), receiver=receiver
+        )
+        self.assertTrue(result.startswith("[UNCERTAIN]"))
+        self.assertIn("Accessibility disconnected", result)
+
+    def test_action_verification_invalid_response_is_uncertain(self):
+        before = {"ok": True, "type": "screen_accessibility", "elements": [
+            {"element_index": 7, "text": "Settings", "clickable": True}
+        ]}
+        receiver = MagicMock()
+        receiver.latest_frame.return_value = (None, 0)
+        receiver.control.side_effect = [
+            before, {"ok": True},
+            {"ok": True, "type": "screen_accessibility", "elements": []},
+        ]
+        answers = iter([
+            '{"status":"action","action":"click_element","element_index":7}',
+            'I think it probably worked.',
+        ])
+        result = handle_screen_request("open Settings", lambda prompt: next(answers), receiver=receiver)
+        self.assertTrue(result.startswith("[UNCERTAIN]"))
 
     def test_natural_language_control_rejects_stale_or_invented_element(self):
         before = {"ok": True, "type": "screen_accessibility", "elements": [

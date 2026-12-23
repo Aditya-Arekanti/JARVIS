@@ -12,7 +12,7 @@ from automation.command_dispatcher import CommandDispatcher
 from core.discussion import DiscussionCoordinator
 from memory import MemoryManager
 from screen_cast.receiver import CONTROL_PORT, get_receiver
-from screen_cast.perception import analyze_latest_screen, handle_screen_request, get_screen_snapshot, is_screen_context_request
+from screen_cast.perception import analyze_latest_screen, handle_screen_request, get_screen_snapshot, is_screen_context_request, screen_result_status
 from automation.owner_contact import OwnerContactManager
 
 
@@ -242,7 +242,13 @@ class JarvisHandler(BaseHTTPRequestHandler):
                     ask=ask_screen_with_groq,
                     receiver=screen_receiver,
                 )
-                self._send_json(200, {"ok": True, "response": answer, "perception": "accessibility_json", "stream": screen_receiver.status()})
+                self._send_json(200, {
+                    "ok": True,
+                    "response": answer,
+                    "action_status": screen_result_status(answer),
+                    "perception": "accessibility_json",
+                    "stream": screen_receiver.status(),
+                })
                 return
 
             if self.path == "/chat":
@@ -256,6 +262,7 @@ class JarvisHandler(BaseHTTPRequestHandler):
                     self._send_json(200, {
                         "ok": True,
                         "response": answer,
+                        "action_status": screen_result_status(answer),
                         "perception": "accessibility_json",
                         "stream": screen_receiver.status(),
                     })
