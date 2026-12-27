@@ -63,8 +63,8 @@ class JarvisCoreView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
-        val cy = height * 0.46f
-        val radius = minOf(width * 0.31f, height * 0.39f).coerceAtLeast(dp(58f))
+        val cy = height * 0.40f
+        val radius = minOf(width * 0.28f, height * 0.30f).coerceAtLeast(dp(58f))
         val active = state == "LISTENING" || state == "THINKING" || state == "ACTIVE"
         val alert = state == "ALERT"
         val primary = if (alert) Color.rgb(255, 166, 82) else cyan
@@ -90,7 +90,7 @@ class JarvisCoreView(context: Context) : View(context) {
         canvas.drawArc(oval, phase + 180f, 42f, false, paint)
 
         paint.strokeWidth = dp(1.4f)
-        paint.color = Color.argb(120, blue)
+        paint.color = alpha(blue, 120)
         val inner = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         canvas.drawArc(inner, -phase * 0.7f, 112f, false, paint)
         canvas.drawArc(inner, 160f - phase * 0.7f, 65f, false, paint)
@@ -115,7 +115,7 @@ class JarvisCoreView(context: Context) : View(context) {
         paint.shader = null
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = dp(1.5f)
-        paint.color = Color.argb(210, primary)
+        paint.color = alpha(primary, 210)
         canvas.drawCircle(cx, cy, radius * 0.82f, paint)
 
         val pulse = if (active) 1f + 0.035f * sin(phase * PI / 45.0).toFloat() else 1f
@@ -124,7 +124,7 @@ class JarvisCoreView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, radius * 0.48f * pulse, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = dp(1.2f)
-        paint.color = Color.argb(180, primary)
+        paint.color = alpha(primary, 180)
         canvas.drawCircle(cx, cy, radius * 0.48f * pulse, paint)
 
         paint.style = Paint.Style.FILL
@@ -136,10 +136,10 @@ class JarvisCoreView(context: Context) : View(context) {
         paint.textSize = dp(9f)
         paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         paint.color = primary
-        canvas.drawText("JARVIS INTELLIGENCE", cx, cy + radius * 1.62f, paint)
+        canvas.drawText("JARVIS INTELLIGENCE", cx, cy + radius * 1.43f, paint)
         paint.textSize = dp(10f)
         paint.color = Color.rgb(164, 204, 221)
-        canvas.drawText(state.replace('_', ' '), cx, cy + radius * 1.83f, paint)
+        canvas.drawText(state.replace('_', ' '), cx, cy + radius * 1.63f, paint)
 
         val bars = 34
         val barWidth = dp(2.4f)
