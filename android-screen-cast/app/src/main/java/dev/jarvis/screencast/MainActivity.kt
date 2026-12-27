@@ -138,7 +138,23 @@ class MainActivity : Activity() {
         integrations.addView(integrationValue)
         root.addView(integrations, cardParams())
         root.addView(actionButton("REFRESH CONNECTION STATUS", false) { refreshIntegrations() })
-        root.addView(label("Google / Gmail • GitHub • Reddit • YouTube • Meta • LinkedIn. Account access is granted separately through each provider's OAuth consent. Tokens remain in Termux; this screen receives status only.", muted, 10f))
+        val connectorRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (providerRow in listOf(listOf("google", "github"), listOf("reddit", "youtube"), listOf("meta", "linkedin"))) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (provider in providerRow) {
+                val connectButton = actionButton("CONNECT ${provider.uppercase()}", false) {
+                    connectIntegration(provider)
+                }
+                connectButton.layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                    marginEnd = dp(5)
+                    topMargin = dp(6)
+                }
+                row.addView(connectButton)
+            }
+            connectorRows.addView(row)
+        }
+        root.addView(connectorRows, cardParams())
+        root.addView(label("Each connection opens the provider's official consent page. Account credentials and OAuth tokens stay in Termux; JARVIS never sends them to this Android screen.", muted, 10f))
 
         root.addView(sectionTitle("MISSION CONTROL // DIRECT COMMAND"))
         commandInput = EditText(this).apply {
@@ -457,10 +473,14 @@ class MainActivity : Activity() {
                                 val name = provider.optString("provider", "unknown").uppercase()
                                 val state = when {
                                     provider.optBoolean("connected") -> "CONNECTED"
+                                    provider.optString("connection_state") == "connecting" -> "AUTHORIZING"
+                                    provider.optString("connection_state") == "failed" -> "AUTH FAILED"
                                     provider.optBoolean("configured") -> "READY TO AUTHORIZE"
                                     else -> "NEEDS APP CREDENTIALS"
                                 }
                                 append(name).append("  ·  ").append(state)
+                                val error = provider.optString("connection_error")
+                                if (error.isNotBlank()) append("\n  ").append(error.take(120))
                                 if (index < providers.length() - 1) append('\n')
                             }
                         }
@@ -473,6 +493,45 @@ class MainActivity : Activity() {
             }
             statusHandler.post {
                 if (::integrationValue.isInitialized) integrationValue.text = rendered
+            }
+        }
+    }
+
+    private fun connectIntegration(provider: String) {
+        Toast.makeText(this, "Starting ${provider.uppercase()} authorization...", Toast.LENGTH_SHORT).show()
+        integrationExecutor.execute {
+            val message = try {
+                val connection = (URL("http://127.0.0.1:21339/integrations/connect")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 2500
+                    readTimeout = 5000
+                    doOutput = true
+                    useCaches = false
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    val payload = JSONObject().put("provider", provider).toString()
+                    connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    val code = connection.responseCode
+                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                    val response = JSONObject(stream.bufferedReader().use { it.readText() })
+                    if (code in 200..299) {
+                        "Opening the official ${provider.uppercase()} consent page. Complete authorization in your browser."
+                    } else {
+                        response.optString("error", "Could not start ${provider.uppercase()} authorization.")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                "JARVIS bridge unavailable. Start the Termux runtime before connecting accounts."
+            }
+            statusHandler.post {
+                if (!isFinishing) {
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    refreshIntegrations()
+                }
             }
         }
     }
