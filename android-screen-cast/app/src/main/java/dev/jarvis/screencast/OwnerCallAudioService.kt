@@ -25,7 +25,7 @@ import kotlin.concurrent.thread
 
 /**
  * Direct full-duplex PCM voice session between Android and the local Termux
- * FRIDAY process. This service does not require Android Telecom or the Phone app.
+ * JARVIS process. This service does not require Android Telecom or the Phone app.
  */
 class OwnerCallAudioService : Service() {
     companion object {
@@ -61,15 +61,15 @@ class OwnerCallAudioService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(
-                CHANNEL, "FRIDAY voice session", NotificationManager.IMPORTANCE_LOW
+                CHANNEL, "JARVIS voice session", NotificationManager.IMPORTANCE_LOW
             ))
         }
         val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
             else Notification.Builder(this)
         startForeground(NOTIFICATION_ID, notification
             .setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle("FRIDAY voice session active")
-            .setContentText("FRIDAY is listening for your voice")
+            .setContentTitle("JARVIS voice session active")
+            .setContentText("JARVIS is listening for your voice")
             .setOngoing(true).build())
     }
 
@@ -79,10 +79,10 @@ class OwnerCallAudioService : Service() {
             return START_NOT_STICKY
         }
         initialMessage = intent?.getStringExtra("initial_message").orEmpty()
-        setSessionState("CONNECTING", "Connecting to Termux FRIDAY...")
+        setSessionState("CONNECTING", "Connecting to Termux JARVIS...")
         if (running.compareAndSet(false, true)) {
             val greeting = initialMessage
-            thread(name = "FRIDAYCallAudio", isDaemon = true) { runAudioSession(greeting) }
+            thread(name = "JARVISCallAudio", isDaemon = true) { runAudioSession(greeting) }
         }
         return START_NOT_STICKY
     }
@@ -132,11 +132,11 @@ class OwnerCallAudioService : Service() {
                     socket = candidate
                     socketOutput = output
                     socketInput = input
-                    android.util.Log.i("FRIDAY-CALL", "Bridge handshake succeeded on attempt $attempt/6")
+                    android.util.Log.i("JARVIS-CALL", "Bridge handshake succeeded on attempt $attempt/6")
                     break
                 } catch (error: Exception) {
                     lastError = error
-                    android.util.Log.w("FRIDAY-CALL", "Bridge handshake attempt $attempt/6 failed: ${error.message}")
+                    android.util.Log.w("JARVIS-CALL", "Bridge handshake attempt $attempt/6 failed: ${error.message}")
                     try { candidate.close() } catch (_: Exception) {}
                     if (attempt < 6) try { Thread.sleep(500L * attempt) } catch (_: InterruptedException) {
                         Thread.currentThread().interrupt()
@@ -148,7 +148,7 @@ class OwnerCallAudioService : Service() {
             val liveOutput = socketOutput ?: throw IllegalStateException("Bridge output unavailable")
             val liveInput = socketInput ?: throw IllegalStateException("Bridge input unavailable")
             // The 8-second timeout is only for the handshake. Live audio is intentionally
-            // idle while the user speaks or FRIDAY processes a turn, so it must block
+            // idle while the user speaks or JARVIS processes a turn, so it must block
             // without a read deadline instead of disconnecting an otherwise healthy call.
             liveConnection.soTimeout = 0
 
@@ -202,7 +202,7 @@ class OwnerCallAudioService : Service() {
                     if (candidate.state == AudioRecord.STATE_INITIALIZED) {
                         candidate.startRecording()
                         val peak = probePeak(candidate)
-                        android.util.Log.i("FRIDAY-CALL", "Probing audio source=$source initial peak=$peak")
+                        android.util.Log.i("JARVIS-CALL", "Probing audio source=$source initial peak=$peak")
                         if (peak > 0) {
                             selectedSource = source
                             record = candidate
@@ -221,7 +221,7 @@ class OwnerCallAudioService : Service() {
                         try { candidate.release() } catch (_: Exception) {}
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("FRIDAY-CALL", "Audio source $source failed: ${e.message}")
+                    android.util.Log.w("JARVIS-CALL", "Audio source $source failed: ${e.message}")
                 }
             }
 
@@ -232,7 +232,7 @@ class OwnerCallAudioService : Service() {
             recorder = finalRecord
             record = finalRecord
             android.util.Log.i(
-                "FRIDAY-CALL",
+                "JARVIS-CALL",
                 "Selected microphone source=$selectedSource initial peak=$inputPeak (PCM16)"
             )
             if (AcousticEchoCanceler.isAvailable()) {
@@ -260,15 +260,15 @@ class OwnerCallAudioService : Service() {
             if (track.state != AudioTrack.STATE_INITIALIZED) throw IllegalStateException("Call audio output could not be initialized")
 
             track.play()
-            setSessionState("CONNECTED", "Connected. Speak naturally; FRIDAY will reply through your speaker.")
-            android.util.Log.i("FRIDAY-VOICE", "Direct local voice session connected")
+            setSessionState("CONNECTED", "Connected. Speak naturally; JARVIS will reply through your speaker.")
+            android.util.Log.i("JARVIS-VOICE", "Direct local voice session connected")
 
             // Half-duplex echo gate: the Android 10 tablet's vendor AEC may not
             // reliably remove speaker playback. Keep draining the mic but send
-            // silence while FRIDAY downlink speech is active.
+            // silence while JARVIS downlink speech is active.
             val downlinkSpeaking = AtomicBoolean(false)
             val lastDownlinkVoiceAt = AtomicLong(0L)
-            val microphoneThread = thread(name = "FRIDAYCallMic", isDaemon = true) {
+            val microphoneThread = thread(name = "JARVISCallMic", isDaemon = true) {
                 val frame = ByteArray(FRAME_BYTES)
                 var consecutiveReadErrors = 0
                 while (running.get()) {
@@ -276,18 +276,18 @@ class OwnerCallAudioService : Service() {
                     val count = try {
                         activeRecorder.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING)
                     } catch (error: Exception) {
-                        android.util.Log.w("FRIDAY-CALL", "AudioRecord read exception: ${error.javaClass.simpleName}: ${error.message}")
+                        android.util.Log.w("JARVIS-CALL", "AudioRecord read exception: ${error.javaClass.simpleName}: ${error.message}")
                         AudioRecord.ERROR_INVALID_OPERATION
                     }
                     if (count <= 0) {
                         if (!running.get()) break
                         consecutiveReadErrors += 1
                         android.util.Log.w(
-                            "FRIDAY-CALL",
+                            "JARVIS-CALL",
                             "AudioRecord.read returned $count (recovery $consecutiveReadErrors/4)"
                         )
                         if (consecutiveReadErrors >= 4) {
-                            android.util.Log.e("FRIDAY-CALL", "Microphone recovery exhausted; ending audio transport")
+                            android.util.Log.e("JARVIS-CALL", "Microphone recovery exhausted; ending audio transport")
                             break
                         }
                         // ERROR_DEAD_OBJECT and transient vendor-HAL read failures can
@@ -301,7 +301,7 @@ class OwnerCallAudioService : Service() {
                         }
                         val replacement = try { createRecorder(MediaRecorder.AudioSource.MIC) }
                         catch (error: Exception) {
-                            android.util.Log.w("FRIDAY-CALL", "Microphone recreation failed: ${error.message}")
+                            android.util.Log.w("JARVIS-CALL", "Microphone recreation failed: ${error.message}")
                             null
                         }
                         if (replacement == null || replacement.state != AudioRecord.STATE_INITIALIZED) {
@@ -313,10 +313,10 @@ class OwnerCallAudioService : Service() {
                             recorder = replacement
                             record = replacement
                             consecutiveReadErrors = 0
-                            android.util.Log.i("FRIDAY-CALL", "Microphone recorder recovered after read failure")
+                            android.util.Log.i("JARVIS-CALL", "Microphone recorder recovered after read failure")
                         } catch (error: Exception) {
                             try { replacement.release() } catch (_: Exception) {}
-                            android.util.Log.w("FRIDAY-CALL", "Recovered microphone could not start: ${error.message}")
+                            android.util.Log.w("JARVIS-CALL", "Recovered microphone could not start: ${error.message}")
                         }
                         continue
                     }
@@ -334,7 +334,7 @@ class OwnerCallAudioService : Service() {
                         liveOutput.write(frame)
                         liveOutput.flush()
                     } catch (error: Exception) {
-                        android.util.Log.e("FRIDAY-CALL", "Microphone socket write failed", error)
+                        android.util.Log.e("JARVIS-CALL", "Microphone socket write failed", error)
                         break
                     }
                 }
@@ -375,7 +375,7 @@ class OwnerCallAudioService : Service() {
                     "FAILED",
                     "Voice connection failed: ${error.javaClass.simpleName}: ${error.message ?: "unknown error"}"
                 )
-                android.util.Log.e("FRIDAY-VOICE", "Voice audio transport failed", error)
+                android.util.Log.e("JARVIS-VOICE", "Voice audio transport failed", error)
             }
         } finally {
             running.set(false)
