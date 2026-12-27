@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -42,6 +43,11 @@ class MainActivity : Activity() {
     private lateinit var commandInput: EditText
     private lateinit var commandOutput: TextView
     private lateinit var core: JarvisCoreView
+    private lateinit var chatMessages: LinearLayout
+    private lateinit var chatScroll: ScrollView
+    private lateinit var workspaceInput: EditText
+    private lateinit var workspace: LinearLayout
+    private lateinit var toolsScroll: ScrollView
     private val integrationExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var remoteMissionState: String? = null
     @Volatile private var remoteMissionDetail: String? = null
@@ -269,7 +275,114 @@ class MainActivity : Activity() {
         })
 
         scroll.addView(root)
-        setContentView(scroll)
+        toolsScroll = scroll
+        scroll.visibility = View.GONE
+
+        // Termux-style JARVIS workspace: living core + conversation + command composer.
+        root.removeView(core)
+        workspace = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(10))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(4, 10, 19), Color.rgb(6, 16, 28), Color.rgb(3, 8, 15)))
+        }
+        val masthead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val mastTitle = label("J.A.R.V.I.S.", Color.rgb(135, 224, 190), 20f).apply {
+            typeface = Typeface.create("sans-serif", Typeface.BOLD); letterSpacing = .13f
+        }
+        masthead.addView(mastTitle, LinearLayout.LayoutParams(0, dp(42), 1f))
+        masthead.addView(label("LOCAL INTELLIGENCE  •  ONLINE", muted, 9f))
+        workspace.addView(masthead)
+
+        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val themeLabel = label("A U R O R A   /   CORE VISUALIZATION", Color.rgb(135, 224, 190), 9f)
+        themeRow.addView(themeLabel, LinearLayout.LayoutParams(0, dp(26), 1f))
+        val toolsButton = actionButton("SYSTEMS  ↗", false) {
+            workspace.visibility = View.GONE
+            toolsScroll.visibility = View.VISIBLE
+            toolsScroll.post { toolsScroll.smoothScrollTo(0, 0) }
+        }.apply { textSize = 10f; minHeight = dp(32); layoutParams = LinearLayout.LayoutParams(-2, dp(32)) }
+        themeRow.addView(toolsButton)
+        workspace.addView(themeRow)
+
+        core.setBackgroundColor(Color.TRANSPARENT)
+        workspace.addView(core, LinearLayout.LayoutParams(-1, dp(190)).apply {
+            topMargin = dp(2); bottomMargin = dp(5)
+        })
+
+        val coreTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(Color.rgb(10, 23, 35), 12, Color.rgb(31, 63, 78))
+            setPadding(dp(4), dp(3), dp(4), dp(3))
+        }
+        for (name in listOf("IDLE", "LISTEN", "THINK", "SPEAK", "SYSTEMS")) {
+            val tab = TextView(this).apply {
+                text = name; gravity = Gravity.CENTER; textSize = 9f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(if (name == "IDLE") Color.rgb(135, 224, 190) else muted)
+                setPadding(dp(7), dp(8), dp(7), dp(8))
+                setOnClickListener {
+                    when (name) {
+                        "LISTEN" -> core.setState("LISTENING")
+                        "THINK" -> core.setState("THINKING")
+                        "SPEAK" -> core.setState("ACTIVE")
+                        "SYSTEMS" -> { workspace.visibility = View.GONE; toolsScroll.visibility = View.VISIBLE }
+                        else -> core.setState("IDLE")
+                    }
+                }
+            }
+            coreTabs.addView(tab, LinearLayout.LayoutParams(0, dp(34), 1f))
+        }
+        workspace.addView(coreTabs)
+
+        val chatHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        chatHead.addView(label("CONVERSATION", Color.rgb(135, 224, 190), 10f), LinearLayout.LayoutParams(0, dp(36), 1f))
+        chatHead.addView(label("LOCAL SESSION  •  PRIVATE", muted, 8f))
+        workspace.addView(chatHead)
+
+        chatScroll = ScrollView(this).apply { isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER }
+        chatMessages = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(5), dp(4), dp(8))
+        }
+        chatScroll.addView(chatMessages)
+        workspace.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        addChatMessage("J.A.R.V.I.S.", "Good evening, Captain. Your local intelligence core is ready. What would you like me to do?", false)
+
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = rounded(Color.rgb(12, 27, 40), 18, Color.rgb(44, 83, 99))
+            setPadding(dp(12), dp(5), dp(6), dp(5))
+        }
+        workspaceInput = EditText(this).apply {
+            hint = "Message JARVIS…"; setHintTextColor(Color.rgb(105, 137, 153))
+            setTextColor(Color.rgb(231, 245, 249)); textSize = 14f
+            maxLines = 3; minLines = 1; background = null
+            setPadding(dp(2), dp(8), dp(2), dp(8))
+        }
+        composer.addView(workspaceInput, LinearLayout.LayoutParams(0, -2, 1f))
+        val send = TextView(this).apply {
+            text = "↑"; gravity = Gravity.CENTER; textSize = 22f
+            setTextColor(Color.rgb(4, 18, 27))
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.rgb(135, 224, 190)) }
+            setOnClickListener { submitWorkspaceCommand() }
+        }
+        composer.addView(send, LinearLayout.LayoutParams(dp(42), dp(42)))
+        workspace.addView(composer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
+        val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(4, 10, 19)) }
+        shell.addView(workspace, LinearLayout.LayoutParams(-1, 0, 1f))
+        shell.addView(toolsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val backBar = TextView(this).apply {
+            text = "⌂   J.A.R.V.I.S. WORKSPACE"; gravity = Gravity.CENTER
+            textSize = 10f; letterSpacing = .08f; setTextColor(Color.rgb(135, 224, 190))
+            background = ColorDrawable(Color.rgb(7, 18, 29))
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener { toolsScroll.visibility = View.GONE; workspace.visibility = View.VISIBLE }
+        }
+        shell.addView(backBar, LinearLayout.LayoutParams(-1, dp(42)))
+        setContentView(shell)
         refreshDashboard()
     }
 
