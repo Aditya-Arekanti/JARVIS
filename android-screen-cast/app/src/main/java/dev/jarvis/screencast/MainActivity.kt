@@ -75,7 +75,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
         top.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
-        top.addView(label("SYSTEM ONLINE", cyan, 10f))
+        top.addView(label("LOCAL CORE", cyan, 10f))
         root.addView(top)
 
         val subtitle = label("JUST A RATHER VERY INTELLIGENT SYSTEM", muted, 9f)
@@ -92,7 +92,14 @@ class MainActivity : Activity() {
         })
 
         root.addView(sectionTitle("LIVE SYSTEMS"))
-        val systems = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val systems = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(panel)
+                setStroke(dp(1), Color.rgb(24, 76, 101))
+            }
+        }
         voiceValue = addStatus(systems, "VOICE LINK", "STANDBY")
         controlValue = addStatus(systems, "SCREEN CONTROL", accessibilityStatus())
         castValue = addStatus(systems, "LIVE SCREEN", castStatus())
