@@ -60,16 +60,16 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(3, 9, 18)
-        window.navigationBarColor = Color.rgb(3, 9, 18)
+        window.statusBarColor = Color.rgb(5, 10, 18)
+        window.navigationBarColor = Color.rgb(5, 10, 18)
         if (Build.VERSION.SDK_INT >= 23) {
             window.decorView.systemUiVisibility = 0
         }
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(3, 9, 18))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.rgb(5, 12, 22), Color.rgb(7, 17, 29), Color.rgb(4, 10, 18)))
             clipToPadding = false
-            setPadding(dp(18), dp(12), dp(18), dp(28))
+            setPadding(dp(20), dp(16), dp(20), dp(30))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -82,8 +82,8 @@ class MainActivity : Activity() {
         }
         val brand = TextView(this).apply {
             text = "J.A.R.V.I.S."
-            textSize = 25f
-            letterSpacing = 0.16f
+            textSize = 27f
+            letterSpacing = 0.06f
             setTextColor(cyan)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
@@ -91,8 +91,8 @@ class MainActivity : Activity() {
         top.addView(label("LOCAL CORE", cyan, 10f))
         root.addView(top)
 
-        val subtitle = label("JUST A RATHER VERY INTELLIGENT SYSTEM", muted, 9f)
-        subtitle.letterSpacing = 0.12f
+        val subtitle = label("PERSONAL INTELLIGENCE  ·  ANDROID SYSTEM", muted, 10f)
+        subtitle.letterSpacing = 0.08f
         root.addView(subtitle)
 
         val navigation = HorizontalScrollView(this).apply {
@@ -108,11 +108,13 @@ class MainActivity : Activity() {
         for (name in listOf("CORE", "SYSTEMS", "CONNECT", "COMMAND", "VOICE", "VISION")) {
             val navButton = Button(this).apply {
                 text = name
-                textSize = 9f
+                textSize = 10f
                 isAllCaps = false
-                minHeight = dp(38)
+                minHeight = dp(36)
                 minWidth = dp(0)
-                setPadding(dp(10), 0, dp(10), 0)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                minWidth = dp(76)
+                setPadding(dp(13), 0, dp(13), 0)
                 setTextColor(cyan)
                 background = GradientDrawable().apply {
                     cornerRadius = dp(8).toFloat()
@@ -124,7 +126,7 @@ class MainActivity : Activity() {
                     if (anchor != null) scroll.post { scroll.smoothScrollTo(0, anchor.top) }
                 }
             }
-            navigationRow.addView(navButton, LinearLayout.LayoutParams(-2, dp(38)).apply {
+            navigationRow.addView(navButton, LinearLayout.LayoutParams(-2, dp(36)).apply {
                 marginEnd = dp(6)
             })
         }
@@ -137,9 +139,9 @@ class MainActivity : Activity() {
             setState("IDLE")
             contentDescription = "Animated JARVIS intelligence core"
         }
-        root.addView(core, LinearLayout.LayoutParams(-1, dp(310)).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(2)
+        root.addView(core, LinearLayout.LayoutParams(-1, dp(246)).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(6)
         })
         sectionAnchors["CORE"] = core
 
@@ -149,9 +151,9 @@ class MainActivity : Activity() {
         val systems = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(panel)
-                setStroke(dp(1), Color.rgb(24, 76, 101))
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.rgb(11, 25, 40))
+                setStroke(dp(1), Color.rgb(28, 62, 83))
             }
         }
         voiceValue = addStatus(systems, "VOICE LINK", "STANDBY")
@@ -170,9 +172,9 @@ class MainActivity : Activity() {
         val integrations = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(panel)
-                setStroke(dp(1), Color.rgb(24, 76, 101))
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.rgb(11, 25, 40))
+                setStroke(dp(1), Color.rgb(28, 62, 83))
             }
             setPadding(dp(13), dp(10), dp(13), dp(12))
         }
@@ -277,16 +279,17 @@ class MainActivity : Activity() {
         text = textValue
         textSize = size
         setTextColor(color)
-        setPadding(0, dp(3), 0, dp(3))
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        setPadding(0, dp(4), 0, dp(4))
     }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
         text = value
-        textSize = 11f
-        letterSpacing = 0.18f
+        textSize = 12f
+        letterSpacing = 0.09f
         setTextColor(cyan)
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        setPadding(0, dp(22), 0, dp(9))
+        setPadding(0, dp(20), 0, dp(10))
     }
 
     private fun cardParams() = LinearLayout.LayoutParams(-1, -2).apply {
@@ -311,17 +314,18 @@ class MainActivity : Activity() {
 
     private fun actionButton(title: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
         text = title
-        textSize = 11f
-        letterSpacing = 0.08f
+        textSize = 12f
+        letterSpacing = 0.015f
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         isAllCaps = false
         setTextColor(if (primary) Color.rgb(3, 15, 25) else cyan)
         background = GradientDrawable().apply {
-            cornerRadius = dp(10).toFloat()
-            setColor(if (primary) cyan else panel)
-            if (!primary) setStroke(dp(1), Color.rgb(35, 106, 137))
+            cornerRadius = dp(14).toFloat()
+            setColor(if (primary) Color.rgb(83, 220, 244) else Color.rgb(13, 29, 45))
+            if (!primary) setStroke(dp(1), Color.rgb(38, 83, 106))
         }
-        minHeight = dp(48)
-        setPadding(dp(14), dp(8), dp(14), dp(8))
+        minHeight = dp(50)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply {
             topMargin = dp(8)
