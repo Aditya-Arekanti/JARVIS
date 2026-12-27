@@ -47,6 +47,7 @@ class JarvisCoreView(context: Context) : View(context) {
     }
 
     private fun dp(value: Float) = value * density
+    private fun alpha(color: Int, amount: Int) = Color.argb(amount, Color.red(color), Color.green(color), Color.blue(color))
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -83,7 +84,7 @@ class JarvisCoreView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, radius * 1.18f, paint)
 
         paint.strokeWidth = dp(2f)
-        paint.color = Color.argb(190, primary)
+        paint.color = alpha(primary, 190)
         val oval = RectF(cx - radius * 1.16f, cy - radius * 1.16f, cx + radius * 1.16f, cy + radius * 1.16f)
         canvas.drawArc(oval, phase, 76f, false, paint)
         canvas.drawArc(oval, phase + 180f, 42f, false, paint)
@@ -119,7 +120,7 @@ class JarvisCoreView(context: Context) : View(context) {
 
         val pulse = if (active) 1f + 0.035f * sin(phase * PI / 45.0).toFloat() else 1f
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(if (active) 48 else 24, primary)
+        paint.color = alpha(primary, if (active) 48 else 24)
         canvas.drawCircle(cx, cy, radius * 0.48f * pulse, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = dp(1.2f)
@@ -134,7 +135,6 @@ class JarvisCoreView(context: Context) : View(context) {
         canvas.drawText("J", cx, cy + dp(8f), paint)
         paint.textSize = dp(9f)
         paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        paint.letterSpacing = 0f
         paint.color = primary
         canvas.drawText("JARVIS INTELLIGENCE", cx, cy + radius * 1.62f, paint)
         paint.textSize = dp(10f)
@@ -149,7 +149,7 @@ class JarvisCoreView(context: Context) : View(context) {
         for (i in 0 until bars) {
             val wave = (sin((i * 0.62f + phase * 0.075f).toDouble()).toFloat() + 1f) / 2f
             val h = dp(3f) + dp(if (active) 15f else 5f) * wave
-            paint.color = Color.argb(if (active) 210 else 105, primary)
+            paint.color = alpha(primary, if (active) 210 else 105)
             canvas.drawRoundRect(start + i * (barWidth + gap), height - dp(16f) - h,
                 start + i * (barWidth + gap) + barWidth, height - dp(16f),
                 dp(2f), dp(2f), paint)
