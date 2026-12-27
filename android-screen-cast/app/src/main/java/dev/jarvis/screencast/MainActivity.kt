@@ -346,7 +346,7 @@ class MainActivity : Activity() {
             letterSpacing = .045f
             setTextColor(Color.rgb(0, 222, 255))
             typeface = Typeface.create("monospace", Typeface.BOLD)
-            setShadowLayer(dp(8), 0f, 0f, Color.rgb(0, 180, 255))
+            setShadowLayer(dp(8).toFloat(), 0f, 0f, Color.rgb(0, 180, 255))
         }
         voicePanel.addView(waveform, LinearLayout.LayoutParams(-1, dp(55)))
         hudResponse = label("Say “Hey JARVIS”, or enter a command below.", Color.rgb(181, 220, 240), 11f).apply { gravity = Gravity.CENTER }
