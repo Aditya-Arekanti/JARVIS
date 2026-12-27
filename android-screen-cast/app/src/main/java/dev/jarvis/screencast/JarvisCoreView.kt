@@ -11,7 +11,6 @@ import android.graphics.Shader
 import android.graphics.RuntimeShader
 import android.os.Build
 import android.view.View
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -195,7 +194,6 @@ class JarvisCoreView(context: Context) : View(context) {
             paint.shader = shader
             canvas.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
-            drawFieldLabels(canvas, w, h, cx, pale, cyan, amber, alert)
             return
         }
 
@@ -271,23 +269,6 @@ class JarvisCoreView(context: Context) : View(context) {
         drawFieldLabels(canvas, w, h, cx, pale, cyan, amber, alert)
     }
 
-    private fun drawFieldLabels(canvas: Canvas, w: Float, h: Float, cx: Float,
-        pale: Int, cyan: Int, amber: Int, alert: Boolean) {
-        paint.shader = null
-        paint.maskFilter = null
-        paint.style = Paint.Style.FILL
-        paint.textAlign = Paint.Align.LEFT
-        paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        paint.textSize = dp(9f)
-        paint.color = withAlpha(cyan, 175)
-        canvas.drawText("J.A.R.V.I.S.  /  INTELLIGENCE FIELD", dp(14f), dp(17f), paint)
-        paint.textAlign = Paint.Align.RIGHT
-        paint.color = withAlpha(if (alert) amber else pale, 155)
-        canvas.drawText(state.replace('_', ' '), w - dp(14f), dp(17f), paint)
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = dp(8f)
-        paint.color = withAlpha(pale, 165)
-        canvas.drawText(statusText, cx, h - dp(7f), paint)
     }
 
     companion object {
