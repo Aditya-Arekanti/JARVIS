@@ -254,13 +254,15 @@ class MainActivity : Activity() {
         })
         controlValue.setTextColor(if (controlValue.text == "ENABLED") Color.rgb(105, 235, 170) else Color.rgb(255, 174, 86))
         castValue.setTextColor(if (castValue.text == "STREAMING") Color.rgb(105, 235, 170) else muted)
-        core.setState(when (state) {
-            "CONNECTED" -> "LISTENING"
-            "CONNECTING" -> "THINKING"
-            "FAILED" -> "ALERT"
-            else -> if (castValue.text == "STREAMING") "ACTIVE" else "IDLE"
+        core.setState(when {
+            state == "FAILED" || mission.state.name == "FAILED" || mission.state.name == "UNCERTAIN" -> "ALERT"
+            state == "CONNECTED" -> "LISTENING"
+            state == "CONNECTING" || mission.state.name == "PLANNING" || mission.state.name == "VERIFYING" -> "THINKING"
+            mission.state.name == "EXECUTING" || mission.state.name == "COMPLETED" || castValue.text == "STREAMING" -> "ACTIVE"
+            else -> "IDLE"
         })
-        if (detail.isNotBlank()) core.setStatusText(detail)
+        val liveDetail = if (mission.state.name != "IDLE") mission.detail else detail
+        core.setStatusText(liveDetail.ifBlank { "AWAITING COMMAND" })
         statusHandler.removeCallbacks(refreshLoop)
         statusHandler.postDelayed(refreshLoop, 1000L)
     }
