@@ -42,9 +42,9 @@ class ScreenCastService : Service() {
         val code = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         if (data == null || code == 0) { stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, "FRIDAY screen cast", NotificationManager.IMPORTANCE_LOW))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, "JARVIS screen cast", NotificationManager.IMPORTANCE_LOW))
         val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
-        startForeground(21340, nb.setContentTitle("FRIDAY screen cast active").setContentText("Live screen is streaming to FRIDAY locally").setSmallIcon(android.R.drawable.ic_menu_view).build())
+        startForeground(21340, nb.setContentTitle("JARVIS screen cast active").setContentText("Live screen is streaming to JARVIS locally").setSmallIcon(android.R.drawable.ic_menu_view).build())
         beginCapture(code, data)
         return START_NOT_STICKY
     }
@@ -83,7 +83,7 @@ class ScreenCastService : Service() {
             } catch (_: Exception) {
             } finally { image.close() }
         }, handler)
-        display = projection?.createVirtualDisplay("FRIDAY Live Screen", w, h, metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader?.surface, null, handler)
+        display = projection?.createVirtualDisplay("JARVIS Live Screen", w, h, metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader?.surface, null, handler)
     }
 
     @Synchronized private fun sendFrame(frame: ByteArray) {
