@@ -137,7 +137,7 @@ class MainActivity : Activity() {
             setState("IDLE")
             contentDescription = "Animated JARVIS intelligence core"
         }
-        root.addView(core, LinearLayout.LayoutParams(-1, dp(246)).apply {
+        root.addView(core, LinearLayout.LayoutParams(-1, dp(310)).apply {
             topMargin = dp(8)
             bottomMargin = dp(2)
         })
@@ -393,7 +393,6 @@ class MainActivity : Activity() {
         })
         val liveDetail = remoteMissionDetail
             ?: if (mission.state.name != "IDLE") mission.detail else detail
-        core.setStatusText(liveDetail.ifBlank { "AWAITING COMMAND" })
         statusHandler.removeCallbacks(refreshLoop)
         statusHandler.postDelayed(refreshLoop, 1000L)
     }
