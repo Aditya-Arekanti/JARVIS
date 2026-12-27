@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var controlValue: TextView
     private lateinit var castValue: TextView
     private lateinit var missionValue: TextView
+    private lateinit var missionDetail: TextView
     private lateinit var core: JarvisCoreView
 
     private val cyan = Color.rgb(76, 224, 255)
@@ -104,6 +105,10 @@ class MainActivity : Activity() {
         controlValue = addStatus(systems, "SCREEN CONTROL", accessibilityStatus())
         castValue = addStatus(systems, "LIVE SCREEN", castStatus())
         missionValue = addStatus(systems, "ACTIVE MISSION", missionStatus())
+        missionDetail = label("No mission is currently running.", muted, 10f).apply {
+            setPadding(dp(13), 0, dp(13), dp(12))
+        }
+        systems.addView(missionDetail)
         root.addView(systems, cardParams())
 
         root.addView(sectionTitle("VOICE // NEURAL INTERFACE"))
@@ -127,7 +132,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(sectionTitle("MISSION // EXECUTION CONTROL"))
-        root.addView(label("Mission states are read from the task session manager. JARVIS will report completion only after verification.", muted, 13f))
+        root.addView(label("Plan. Execute. Verify. JARVIS only marks a mission complete after its result is checked.", muted, 13f))
         root.addView(actionButton("OPEN ACCESSIBILITY SETTINGS", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
@@ -234,7 +239,21 @@ class MainActivity : Activity() {
         }
         controlValue.text = accessibilityStatus()
         castValue.text = castStatus()
+        val mission = JarvisMissionManager.snapshot(this)
         missionValue.text = missionStatus()
+        missionDetail.text = if (mission.state.name == "IDLE") "Ready for your next instruction." else mission.detail
+        missionValue.setTextColor(when (mission.state.name) {
+            "FAILED", "UNCERTAIN" -> Color.rgb(255, 174, 86)
+            "COMPLETED" -> Color.rgb(105, 235, 170)
+            else -> cyan
+        })
+        voiceValue.setTextColor(when (state) {
+            "FAILED" -> Color.rgb(255, 174, 86)
+            "CONNECTED" -> Color.rgb(105, 235, 170)
+            else -> cyan
+        })
+        controlValue.setTextColor(if (controlValue.text == "ENABLED") Color.rgb(105, 235, 170) else Color.rgb(255, 174, 86))
+        castValue.setTextColor(if (castValue.text == "STREAMING") Color.rgb(105, 235, 170) else muted)
         core.setState(when (state) {
             "CONNECTED" -> "LISTENING"
             "CONNECTING" -> "THINKING"
