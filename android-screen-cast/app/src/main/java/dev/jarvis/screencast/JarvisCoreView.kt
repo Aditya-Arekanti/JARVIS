@@ -1,42 +1,45 @@
 package dev.jarvis.screencast
 
 import android.content.Context
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Organic JARVIS energy field.
+ * J.A.R.V.I.S. living field.
  *
- * Deliberately avoids a circular orb, rings, or a spherical outline. The
- * intelligence field is an asymmetric, continuously deforming plasma mass
- * with independent filaments, colour currents and state-reactive motion.
+ * Art direction: a naturally drifting aurora / ionised nebula suspended in a
+ * dark environment. It is intentionally NOT an orb, sphere, bubble, nucleus,
+ * wireframe, or collection of circular particles. The silhouette is open,
+ * broken and asymmetrical; colour travels through smoke-like ribbons.
  */
 class JarvisCoreView(context: Context) : View(context) {
-    private val cyan = Color.rgb(70, 232, 255)
-    private val blue = Color.rgb(30, 115, 255)
-    private val violet = Color.rgb(164, 74, 255)
-    private val magenta = Color.rgb(255, 62, 191)
-    private val amber = Color.rgb(255, 174, 86)
-    private val white = Color.rgb(235, 250, 255)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ink = Color.rgb(3, 8, 18)
+    private val cyan = Color.rgb(73, 226, 255)
+    private val blue = Color.rgb(38, 105, 255)
+    private val violet = Color.rgb(133, 74, 255)
+    private val magenta = Color.rgb(232, 67, 190)
+    private val amber = Color.rgb(255, 174, 91)
+    private val pale = Color.rgb(213, 250, 255)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var phase = 0f
     private var state = "IDLE"
     private var statusText = "AWAITING COMMAND"
     private val density = resources.displayMetrics.density
+
     private val ticker = object : Runnable {
         override fun run() {
-            phase = (phase + speed()) % 10000f
+            phase = (phase + speed()) % 100000f
             invalidate()
-            postDelayed(this, 32L)
+            postDelayed(this, 33L)
         }
     }
 
@@ -52,17 +55,17 @@ class JarvisCoreView(context: Context) : View(context) {
         }
     }
 
-    private fun speed(): Float = when (state) {
-        "LISTENING" -> 2.0f
-        "THINKING" -> 2.8f
-        "ACTIVE" -> 2.4f
-        "ALERT" -> 1.5f
-        else -> 0.8f
+    private fun speed() = when (state) {
+        "LISTENING" -> 1.65f
+        "THINKING" -> 2.2f
+        "ACTIVE" -> 1.9f
+        "ALERT" -> 1.25f
+        else -> 0.48f
     }
 
-    private fun dp(value: Float) = value * density
-    private fun alpha(color: Int, amount: Int) =
-        Color.argb(amount.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+    private fun dp(v: Float) = v * density
+    private fun withAlpha(color: Int, a: Int) =
+        Color.argb(a.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -75,190 +78,187 @@ class JarvisCoreView(context: Context) : View(context) {
         super.onDetachedFromWindow()
     }
 
-    private fun organicPath(cx: Float, cy: Float, rx: Float, ry: Float, t: Float, offset: Float = 0f): Path {
-        val points = 96
-        val coords = ArrayList<Pair<Float, Float>>(points)
-        for (i in 0 until points) {
-            val a = 2.0 * PI * i / points
-            val wave = 1.0 +
-                0.105 * sin(3.0 * a + t * 0.030 + offset) +
-                0.070 * cos(5.0 * a - t * 0.023 + offset * 1.7) +
-                0.045 * sin(2.0 * a + t * 0.017) +
-                0.025 * cos(7.0 * a + t * 0.013)
-            val x = cx + (cos(a) * rx * wave).toFloat()
-            val y = cy + (sin(a) * ry * wave * (1.0 + 0.06 * sin(a * 2.0 + t * 0.02))).toFloat()
-            coords.add(Pair(x, y))
+    private fun ribbon(
+        cx: Float, cy: Float, w: Float, h: Float, t: Float,
+        index: Int, colorA: Int, colorB: Int, opacity: Int
+    ): Path {
+        val drift = sin(t * 0.010f + index * 1.71f)
+        val drift2 = cos(t * 0.008f + index * 2.13f)
+        val direction = if (index % 2 == 0) 1f else -1f
+        val x0 = cx - w * (0.62f + 0.06f * drift)
+        val x1 = cx - w * (0.22f - 0.12f * drift2)
+        val x2 = cx + w * (0.25f + 0.10f * drift)
+        val x3 = cx + w * (0.66f - 0.07f * drift2)
+        val y0 = cy + h * (0.20f * direction + 0.08f * drift)
+        val y1 = cy - h * (0.50f + 0.12f * drift2)
+        val y2 = cy + h * (0.48f + 0.10f * drift)
+        val y3 = cy - h * (0.12f * direction - 0.08f * drift2)
+        val thickness = h * (0.10f + (index % 3) * 0.025f)
+        return Path().apply {
+            moveTo(x0, y0)
+            cubicTo(x1, y1, x2, y2, x3, y3)
+            cubicTo(
+                x3 - w * 0.08f, y3 + thickness * 1.35f,
+                x2 - w * 0.08f, y2 + thickness,
+                x1 - w * 0.04f, y1 + thickness * 0.9f
+            )
+            cubicTo(x0 + w * 0.12f, y0 + thickness * 0.8f, x0 - w * 0.05f, y0 + thickness * 0.28f, x0, y0)
+            close()
         }
-        val path = Path()
-        for (i in coords.indices) {
-            val p = coords[i]
-            val next = coords[(i + 1) % coords.size]
-            val midX = (p.first + next.first) / 2f
-            val midY = (p.second + next.second) / 2f
-            if (i == 0) path.moveTo(midX, midY)
-            path.quadTo(p.first, p.second, midX, midY)
-        }
-        path.close()
-        return path
     }
 
-    private fun drawFilament(canvas: Canvas, cx: Float, cy: Float, reach: Float, angle: Double, t: Float, color: Int, width: Float, alphaValue: Int) {
-        val startX = cx + cos(angle).toFloat() * dp(13f)
-        val startY = cy + sin(angle).toFloat() * dp(10f)
-        val bend = sin(t * 0.025 + angle * 3.0).toFloat()
-        val endX = cx + cos(angle + bend * 0.22).toFloat() * reach
-        val endY = cy + sin(angle + bend * 0.22).toFloat() * reach * 0.78f
+    private fun drawRibbon(
+        canvas: Canvas, cx: Float, cy: Float, w: Float, h: Float, t: Float,
+        index: Int, a: Int, b: Int, opacity: Int, blur: Float
+    ) {
+        val path = ribbon(cx, cy, w, h, t, index, a, b, opacity)
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(
+            cx - w * 0.55f, cy - h * 0.5f,
+            cx + w * 0.55f, cy + h * 0.5f,
+            intArrayOf(
+                withAlpha(a, 0), withAlpha(a, opacity / 2),
+                withAlpha(b, opacity), withAlpha(a, opacity / 3),
+                withAlpha(b, 0)
+            ),
+            floatArrayOf(0f, 0.22f, 0.52f, 0.78f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        paint.maskFilter = if (blur > 0f) BlurMaskFilter(dp(blur), BlurMaskFilter.Blur.NORMAL) else null
+        canvas.drawPath(path, paint)
+        paint.shader = null
+        paint.maskFilter = null
+    }
+
+    private fun drawTendril(
+        canvas: Canvas, cx: Float, cy: Float, reach: Float, t: Float,
+        index: Int, color: Int, opacity: Int, stroke: Float
+    ) {
+        val angle = index * 1.83 + t * (if (index % 2 == 0) 0.006 else -0.005)
+        val sway = sin(t * 0.012 + index * 2.2).toFloat()
+        val sx = cx + cos(angle).toFloat() * reach * 0.18f
+        val sy = cy + sin(angle * 0.8).toFloat() * reach * 0.12f
+        val ex = cx + cos(angle + sway * 0.25f).toFloat() * reach
+        val ey = cy + sin(angle + sway * 0.25f).toFloat() * reach * 0.52f
         val path = Path().apply {
-            moveTo(startX, startY)
+            moveTo(sx, sy)
             cubicTo(
-                cx + cos(angle - 0.5).toFloat() * reach * 0.38f,
-                cy + sin(angle + 0.8).toFloat() * reach * 0.34f,
-                cx + cos(angle + 0.7).toFloat() * reach * 0.72f + bend * dp(9f),
-                cy + sin(angle - 0.4).toFloat() * reach * 0.66f,
-                endX, endY
+                cx + cos(angle - 0.8).toFloat() * reach * 0.35f,
+                cy + sin(angle + 0.7).toFloat() * reach * 0.34f,
+                cx + cos(angle + 0.9).toFloat() * reach * 0.72f,
+                cy + sin(angle - 0.6).toFloat() * reach * 0.42f,
+                ex, ey
             )
         }
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = width
-        paint.color = alpha(color, alphaValue)
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeWidth = dp(stroke)
+        paint.color = withAlpha(color, opacity)
+        paint.maskFilter = BlurMaskFilter(dp(3.2f), BlurMaskFilter.Blur.NORMAL)
         canvas.drawPath(path, paint)
-        paint.strokeWidth = maxOf(dp(0.7f), width * 0.24f)
-        paint.color = alpha(white, alphaValue / 2)
+        paint.maskFilter = null
+        paint.strokeWidth = dp(maxOf(0.55f, stroke * 0.28f))
+        paint.color = withAlpha(pale, opacity / 2)
         canvas.drawPath(path, paint)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (width == 0 || height == 0) return
-
-        val cx = width * 0.5f
-        val cy = height * 0.405f
-        val scale = minOf(width * 0.34f, height * 0.36f).coerceAtLeast(dp(62f))
+        if (width <= 0 || height <= 0) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val cx = w * 0.5f
+        val cy = h * 0.47f
+        val t = phase
         val active = state == "LISTENING" || state == "THINKING" || state == "ACTIVE"
         val alert = state == "ALERT"
-        val t = phase
-        val pulse = 1f + (if (active) 0.075f else 0.025f) * sin(t * 0.035).toFloat()
-        val warm = if (alert) amber else magenta
+        val accent = if (alert) amber else magenta
+        val energy = if (active) 1f else 0.62f
 
-        // Soft atmospheric colour, deliberately broad and asymmetrical.
+        // Dark, uninterrupted environment. No enclosing geometry or circular halo.
+        canvas.drawColor(ink)
+
+        // Very broad, low-contrast colour haze; its edges dissolve into the background.
         paint.style = Paint.Style.FILL
-        paint.shader = RadialGradient(
-            cx - scale * 0.12f, cy + scale * 0.04f, scale * 2.15f,
-            intArrayOf(alpha(blue, 52), alpha(violet, 25), Color.TRANSPARENT),
+        paint.shader = LinearGradient(
+            0f, h * 0.18f, w, h * 0.88f,
+            intArrayOf(withAlpha(blue, 22), withAlpha(violet, 15), withAlpha(ink, 0)),
             floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP
         )
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
 
-        // Floating colour currents behind the main field.
-        val outer = organicPath(cx, cy, scale * 1.18f, scale * 0.79f, t * 0.8f, 0.6f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = dp(2.2f)
-        paint.color = alpha(blue, 105)
-        canvas.drawPath(outer, paint)
-
-        // Layered, non-uniform plasma body.
-        val body = organicPath(cx, cy, scale * 0.91f * pulse, scale * 0.66f * pulse, t)
-        paint.style = Paint.Style.FILL
-        paint.shader = RadialGradient(
-            cx - scale * 0.19f, cy - scale * 0.12f, scale * 1.08f,
-            intArrayOf(
-                alpha(white, 245),
-                alpha(cyan, 238),
-                alpha(violet, 220),
-                alpha(magenta, 185),
-                alpha(blue, 110),
-                Color.TRANSPARENT
-            ),
-            floatArrayOf(0f, 0.16f, 0.39f, 0.62f, 0.84f, 1f),
-            Shader.TileMode.CLAMP
+        // Volumetric smoke layers: overlapping open ribbons, deliberately different in scale.
+        val baseW = w * 0.82f
+        val baseH = h * 0.52f
+        val palette = arrayOf(
+            Pair(blue, violet), Pair(violet, magenta), Pair(cyan, blue),
+            Pair(violet, cyan), Pair(magenta, violet), Pair(blue, cyan),
+            Pair(if (alert) amber else cyan, violet)
         )
-        canvas.drawPath(body, paint)
-        paint.shader = null
-
-        // Internal moving plasma folds: overlapping translucent lobes.
-        for (i in 0 until 5) {
-            val a = t * 0.012 + i * (2.0 * PI / 5.0)
-            val lx = cx + cos(a).toFloat() * scale * 0.25f
-            val ly = cy + sin(a * 1.3).toFloat() * scale * 0.17f
-            val r = scale * (0.40f + 0.06f * sin(t * 0.025 + i).toFloat())
-            val color = when (i % 3) { 0 -> cyan; 1 -> magenta; else -> violet }
-            paint.shader = RadialGradient(
-                lx, ly, r,
-                intArrayOf(alpha(color, 105), alpha(color, 28), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.48f, 1f), Shader.TileMode.CLAMP
+        for (i in 0 until 7) {
+            val p = palette[i]
+            val yShift = sin(t * 0.009f + i * 1.3f) * h * 0.075f
+            val xShift = cos(t * 0.007f + i * 1.8f) * w * 0.045f
+            drawRibbon(
+                canvas, cx + xShift, cy + yShift,
+                baseW * (0.78f + (i % 3) * 0.12f),
+                baseH * (0.58f + (i % 4) * 0.16f),
+                t + i * 37f, i, p.first, p.second,
+                (if (i % 2 == 0) 42 else 27) * energy.toInt().coerceAtLeast(1), 13f + (i % 3) * 4f
             )
-            canvas.drawCircle(lx, ly, r, paint)
-        }
-        paint.shader = null
-
-        // Long, curved energy filaments break the silhouette and create flow.
-        val filamentColors = intArrayOf(cyan, violet, magenta, blue, warm, cyan, violet, magenta, blue)
-        for (i in 0 until filamentColors.size) {
-            val angle = (i * 40.0 + t * (if (i % 2 == 0) 0.16 else -0.11)) * PI / 180.0
-            val reach = scale * (0.72f + 0.22f * ((i % 3) / 2f))
-            drawFilament(canvas, cx, cy, reach, angle, t, filamentColors[i], dp(if (i % 3 == 0) 2.3f else 1.35f), if (active) 210 else 125)
         }
 
-        // Drifting sparks, not arranged on an orbit.
-        for (i in 0 until 28) {
-            val seed = i * 12.9898
-            val a = seed + t * (0.004 + (i % 4) * 0.001)
-            val drift = 0.72 + 0.35 * sin(t * 0.018 + i * 1.7)
-            val x = cx + (cos(a) * scale * drift).toFloat()
-            val y = cy + (sin(a * 1.17) * scale * 0.66 * drift).toFloat()
-            val radius = dp(0.8f + (i % 3) * 0.45f)
+        // Narrow translucent currents add depth without making a closed silhouette.
+        for (i in 0 until 11) {
+            val p = palette[i % palette.size]
+            drawRibbon(
+                canvas,
+                cx + sin(t * 0.006f + i) * w * 0.11f,
+                cy + cos(t * 0.008f + i * 1.7f) * h * 0.15f,
+                baseW * (0.34f + (i % 4) * 0.10f),
+                baseH * (0.17f + (i % 3) * 0.08f),
+                t * 1.2f + i * 53f, i + 9, p.second, p.first,
+                if (active) 48 else 27, 5f + (i % 3) * 2f
+            )
+        }
+
+        // Fine filaments peel away from the cloud and fade into darkness.
+        for (i in 0 until 13) {
+            val color = when (i % 4) { 0 -> cyan; 1 -> violet; 2 -> magenta; else -> blue }
+            drawTendril(
+                canvas, cx, cy, minOf(w, h) * (0.25f + (i % 4) * 0.075f),
+                t, i, color, if (active) 92 else 52, if (i % 3 == 0) 1.35f else 0.8f
+            )
+        }
+
+        // A few drifting motes, scattered through the field rather than orbiting it.
+        for (i in 0 until 22) {
+            val seed = i * 17.37
+            val x = cx + (sin(seed + t * 0.004 + i) * w * (0.18 + (i % 4) * 0.055)).toFloat()
+            val y = cy + (cos(seed * 0.71 + t * 0.006) * h * (0.12 + (i % 3) * 0.07)).toFloat()
             paint.style = Paint.Style.FILL
-            paint.color = alpha(if (i % 2 == 0) cyan else magenta, if (active) 210 else 125)
-            canvas.drawCircle(x, y, radius, paint)
+            paint.color = withAlpha(if (i % 5 == 0) magenta else cyan, if (active) 115 else 58)
+            paint.maskFilter = BlurMaskFilter(dp(if (i % 4 == 0) 3.5f else 1.8f), BlurMaskFilter.Blur.NORMAL)
+            canvas.drawCircle(x, y, dp(if (i % 4 == 0) 1.6f else 0.75f), paint)
+            paint.maskFilter = null
         }
 
-        // Small identity mark sits in the plasma, not inside a spherical shell.
+        // Typography stays outside the effect; the field itself has no logo or fake HUD.
+        paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = alpha(Color.rgb(5, 18, 36), 175)
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        paint.textSize = dp(27f)
-        canvas.drawText("J", cx, cy + dp(9f), paint)
-
-        val stateColor = if (alert) amber else cyan
-        paint.textSize = dp(10f)
-        paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        paint.color = stateColor
-        canvas.drawText("J.A.R.V.I.S.", cx, cy + scale * 1.04f, paint)
-        paint.textSize = dp(8f)
-        paint.color = alpha(white, 190)
-        canvas.drawText(state.replace('_', ' '), cx, cy + scale * 1.22f, paint)
-
-        // Minimal edge telemetry; no HUD rings or circular frame.
         paint.textAlign = Paint.Align.LEFT
-        paint.textSize = dp(8f)
-        paint.color = alpha(cyan, 180)
-        canvas.drawText("NEURAL FIELD", dp(17f), dp(18f), paint)
+        paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        paint.textSize = dp(9f)
+        paint.color = withAlpha(cyan, 175)
+        canvas.drawText("J.A.R.V.I.S.  /  INTELLIGENCE FIELD", dp(14f), dp(17f), paint)
         paint.textAlign = Paint.Align.RIGHT
-        paint.color = alpha(if (alert) amber else magenta, 205)
-        canvas.drawText(if (active) "PROCESSING" else if (alert) "ATTENTION" else "STANDBY", width - dp(17f), dp(18f), paint)
-
-        // Low-profile live signal waveform.
-        val bars = 48
-        val barWidth = dp(1.8f)
-        val gap = dp(2.1f)
-        val total = bars * (barWidth + gap)
-        val start = cx - total / 2f
-        for (i in 0 until bars) {
-            val wave = (sin(i * 0.39 + t * 0.045) + 1.0) / 2.0
-            val heightPx = dp(2f) + dp(if (active) 10f else 3f) * wave.toFloat()
-            paint.color = alpha(if (i % 4 == 0) magenta else cyan, if (active) 210 else 105)
-            canvas.drawRoundRect(
-                start + i * (barWidth + gap), height - dp(18f) - heightPx,
-                start + i * (barWidth + gap) + barWidth, height - dp(18f),
-                dp(1.2f), dp(1.2f), paint
-            )
-        }
+        paint.color = withAlpha(if (alert) amber else pale, 155)
+        canvas.drawText(state.replace('_', ' '), w - dp(14f), dp(17f), paint)
         paint.textAlign = Paint.Align.CENTER
-        paint.textSize = dp(7f)
-        paint.color = alpha(Color.rgb(150, 193, 211), 220)
-        canvas.drawText(statusText, cx, height - dp(3f), paint)
+        paint.textSize = dp(8f)
+        paint.color = withAlpha(pale, 165)
+        canvas.drawText(statusText, cx, h - dp(7f), paint)
     }
 }
