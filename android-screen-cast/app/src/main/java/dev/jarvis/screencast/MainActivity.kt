@@ -386,6 +386,75 @@ class MainActivity : Activity() {
         refreshDashboard()
     }
 
+    private fun rounded(color: Int, radiusDp: Int, stroke: Int) = GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(color)
+        setStroke(dp(1), stroke)
+    }
+
+    private fun addChatMessage(sender: String, message: String, fromUser: Boolean) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (fromUser) Gravity.END else Gravity.START
+            setPadding(dp(2), dp(5), dp(2), dp(5))
+        }
+        val who = label(sender.uppercase(), if (fromUser) Color.rgb(137, 174, 193) else Color.rgb(135, 224, 190), 8f)
+        row.addView(who)
+        val bubble = TextView(this).apply {
+            text = message
+            textSize = 13f
+            setTextColor(Color.rgb(225, 239, 245))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = rounded(
+                if (fromUser) Color.rgb(20, 35, 48) else Color.rgb(9, 25, 37),
+                13, if (fromUser) Color.rgb(42, 73, 89) else Color.rgb(27, 76, 81)
+            )
+            maxWidth = (resources.displayMetrics.widthPixels * .84f).toInt()
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        row.addView(bubble)
+        chatMessages.addView(row, LinearLayout.LayoutParams(-1, -2))
+        chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun submitWorkspaceCommand() {
+        val command = workspaceInput.text.toString().trim()
+        if (command.isBlank()) return
+        workspaceInput.setText("")
+        addChatMessage("YOU", command, true)
+        addChatMessage("J.A.R.V.I.S.", "Processing your instruction…", false)
+        core.setState("THINKING")
+        integrationExecutor.execute {
+            val answer = try {
+                val connection = (URL("http://127.0.0.1:21339/chat").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 2500
+                    readTimeout = 60000
+                    doOutput = true
+                    useCaches = false
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    val payload = JSONObject().put("command", command).toString()
+                    connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    val code = connection.responseCode
+                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                    val result = JSONObject(stream.bufferedReader().use { it.readText() })
+                    result.optString("response", result.optString("error", "JARVIS returned no response."))
+                } finally { connection.disconnect() }
+            } catch (_: Exception) {
+                "I can't reach the Termux runtime right now. Start JARVIS in Termux and try again."
+            }
+            statusHandler.post {
+                if (!isFinishing) {
+                    if (chatMessages.childCount > 0) chatMessages.removeViewAt(chatMessages.childCount - 1)
+                    addChatMessage("J.A.R.V.I.S.", answer, false)
+                    core.setState("ACTIVE")
+                }
+            }
+        }
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun label(textValue: String, color: Int, size: Float) = TextView(this).apply {
