@@ -1,6 +1,6 @@
-# JARVIS Android Companion
+# JARVIS Command Center for Android
 
-The Android companion provides a direct local voice session, screen casting,
+The JARVIS Command Center provides a direct local voice session, screen casting,
 and optional screen control.
 
 ## Direct voice session
