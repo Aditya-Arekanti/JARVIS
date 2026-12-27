@@ -8,6 +8,8 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.RuntimeShader
+import android.os.Build
 import android.view.View
 import kotlin.math.PI
 import kotlin.math.cos
@@ -35,7 +37,11 @@ class JarvisCoreView(context: Context) : View(context) {
     private var statusText = "AWAITING COMMAND"
     private val density = resources.displayMetrics.density
 
-    init { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+    private val gpuField: RuntimeShader? = if (Build.VERSION.SDK_INT >= 33) RuntimeShader(FIELD_SHADER) else null
+
+    init {
+        if (gpuField == null) setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -178,7 +184,22 @@ class JarvisCoreView(context: Context) : View(context) {
         val accent = if (alert) amber else magenta
         val energy = if (active) 1f else 0.62f
 
-        // Dark, uninterrupted environment. No enclosing geometry or circular halo.
+        // Android 13+: domain-warped volumetric noise rendered on the GPU.
+        // The field has no object boundary, shell, or spherical silhouette.
+        val shader = gpuField
+        if (shader != null) {
+            shader.setFloatUniform("resolution", w, h)
+            shader.setFloatUniform("time", t * 0.0018f)
+            shader.setFloatUniform("energy", if (active) 1.0f else 0.68f)
+            shader.setFloatUniform("alertMode", if (alert) 1.0f else 0.0f)
+            paint.shader = shader
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+            drawFieldLabels(canvas, w, h, cx, pale, cyan, amber, alert)
+            return
+        }
+
+        // Older Android fallback: layered smoke ribbons, never a closed orb.
         canvas.drawColor(ink)
 
         // Very broad, low-contrast colour haze; its edges dissolve into the background.
@@ -247,8 +268,13 @@ class JarvisCoreView(context: Context) : View(context) {
             paint.maskFilter = null
         }
 
-        // Typography stays outside the effect; the field itself has no logo or fake HUD.
+        drawFieldLabels(canvas, w, h, cx, pale, cyan, amber, alert)
+    }
+
+    private fun drawFieldLabels(canvas: Canvas, w: Float, h: Float, cx: Float,
+        pale: Int, cyan: Int, amber: Int, alert: Boolean) {
         paint.shader = null
+        paint.maskFilter = null
         paint.style = Paint.Style.FILL
         paint.textAlign = Paint.Align.LEFT
         paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -262,5 +288,79 @@ class JarvisCoreView(context: Context) : View(context) {
         paint.textSize = dp(8f)
         paint.color = withAlpha(pale, 165)
         canvas.drawText(statusText, cx, h - dp(7f), paint)
+    }
+
+    companion object {
+        private const val FIELD_SHADER = """
+            uniform float2 resolution;
+            uniform float time;
+            uniform float energy;
+            uniform float alertMode;
+
+            float hash21(float2 p) {
+                p = fract(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return fract(p.x * p.y);
+            }
+            float noise2(float2 p) {
+                float2 i = floor(p);
+                float2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash21(i);
+                float b = hash21(i + float2(1.0, 0.0));
+                float c = hash21(i + float2(0.0, 1.0));
+                float d = hash21(i + float2(1.0, 1.0));
+                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+            float fbm(float2 p) {
+                float value = 0.0;
+                float amplitude = 0.5;
+                float total = 0.0;
+                for (int i = 0; i < 5; i++) {
+                    value += noise2(p) * amplitude;
+                    total += amplitude;
+                    p = float2(p.x * 1.83 - p.y * 0.31, p.x * 0.31 + p.y * 1.83);
+                    amplitude *= 0.52;
+                }
+                return value / total;
+            }
+            half4 main(float2 fragCoord) {
+                float2 uv = fragCoord / resolution - 0.5;
+                uv.x *= resolution.x / resolution.y;
+                float2 p = uv * float2(3.15, 2.45);
+                p.x += p.y * 0.28;
+                float drift = time * (0.12 + energy * 0.10);
+                float2 warp = float2(
+                    fbm(p * 0.72 + float2(drift, -drift * 0.63)),
+                    fbm(p * 0.72 + float2(8.4 - drift * 0.48, 3.7 + drift))
+                );
+                float2 flow = p + (warp - 0.5) * 2.25;
+                flow += float2(drift * 0.72, -drift * 0.34);
+                float cloud = fbm(flow * 1.18);
+                float body = smoothstep(0.34, 0.73, cloud);
+                float softVolume = smoothstep(0.22, 0.82, fbm(flow * 0.58 + warp * 1.4));
+                float wisps = pow(1.0 - abs(fbm(flow * 2.65 + warp * 2.0) - 0.5) * 2.0, 5.0);
+                float hueNoise = fbm(flow * 0.46 + float2(2.1, -1.8));
+                float3 deepBlue = float3(0.018, 0.075, 0.28);
+                float3 electricBlue = float3(0.035, 0.28, 0.82);
+                float3 cyanTone = float3(0.12, 0.78, 0.96);
+                float3 violetTone = float3(0.34, 0.16, 0.78);
+                float3 magentaTone = float3(0.70, 0.12, 0.48);
+                float3 amberTone = float3(0.95, 0.38, 0.12);
+                float3 chroma = mix(electricBlue, violetTone, smoothstep(0.28, 0.78, hueNoise));
+                chroma = mix(chroma, cyanTone, smoothstep(0.53, 0.88, fbm(flow * 0.82 + 4.0)) * 0.72);
+                chroma = mix(chroma, magentaTone, smoothstep(0.57, 0.86, fbm(flow * 0.62 - 3.0)) * 0.48);
+                chroma = mix(chroma, amberTone, alertMode * 0.68);
+                float density = body * (0.48 + softVolume * 0.52) * (0.72 + energy * 0.28);
+                float3 background = float3(0.006, 0.012, 0.029);
+                float3 colour = mix(background, deepBlue, density * 0.52);
+                colour = mix(colour, chroma, density * 0.72);
+                colour += cyanTone * wisps * body * (0.045 + energy * 0.055);
+                colour += violetTone * softVolume * body * 0.055;
+                float atmosphere = smoothstep(1.05, 0.12, abs(uv.y) + abs(uv.x) * 0.16);
+                colour *= 0.78 + atmosphere * 0.22;
+                return half4(half3(colour), 1.0);
+            }
+        """
     }
 }
