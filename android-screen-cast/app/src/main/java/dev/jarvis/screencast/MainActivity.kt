@@ -94,6 +94,44 @@ class MainActivity : Activity() {
         subtitle.letterSpacing = 0.12f
         root.addView(subtitle)
 
+        val navigation = ScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = false
+        }
+        val navigationRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        navigation.addView(navigationRow)
+        val sectionAnchors = linkedMapOf<String, View>()
+        for (name in listOf("CORE", "SYSTEMS", "CONNECT", "COMMAND", "VOICE", "VISION")) {
+            val navButton = Button(this).apply {
+                text = name
+                textSize = 9f
+                isAllCaps = false
+                minHeight = dp(38)
+                minWidth = dp(0)
+                setPadding(dp(10), 0, dp(10), 0)
+                setTextColor(cyan)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(panel)
+                    setStroke(dp(1), Color.rgb(35, 106, 137))
+                }
+                setOnClickListener {
+                    val anchor = sectionAnchors[name]
+                    if (anchor != null) scroll.post { scroll.smoothScrollTo(0, anchor.top) }
+                }
+            }
+            navigationRow.addView(navButton, LinearLayout.LayoutParams(-2, dp(38)).apply {
+                marginEnd = dp(6)
+            })
+        }
+        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(44)).apply {
+            topMargin = dp(9)
+            bottomMargin = dp(3)
+        })
+
         core = JarvisCoreView(this).apply {
             setState("IDLE")
             contentDescription = "Animated JARVIS intelligence core"
@@ -102,8 +140,11 @@ class MainActivity : Activity() {
             topMargin = dp(8)
             bottomMargin = dp(2)
         })
+        sectionAnchors["CORE"] = core
 
-        root.addView(sectionTitle("SYSTEM TELEMETRY"))
+        val systemsTitle = sectionTitle("SYSTEM TELEMETRY")
+        sectionAnchors["SYSTEMS"] = systemsTitle
+        root.addView(systemsTitle)
         val systems = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -122,7 +163,9 @@ class MainActivity : Activity() {
         systems.addView(missionDetail)
         root.addView(systems, cardParams())
 
-        root.addView(sectionTitle("CONNECTED INTELLIGENCE // PLUGINS"))
+        val connectorsTitle = sectionTitle("CONNECTED INTELLIGENCE // PLUGINS")
+        sectionAnchors["CONNECT"] = connectorsTitle
+        root.addView(connectorsTitle)
         val integrations = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -156,7 +199,9 @@ class MainActivity : Activity() {
         root.addView(connectorRows, cardParams())
         root.addView(label("Each connection opens the provider's official consent page. Account credentials and OAuth tokens stay in Termux; JARVIS never sends them to this Android screen.", muted, 10f))
 
-        root.addView(sectionTitle("MISSION CONTROL // DIRECT COMMAND"))
+        val commandTitle = sectionTitle("MISSION CONTROL // DIRECT COMMAND")
+        sectionAnchors["COMMAND"] = commandTitle
+        root.addView(commandTitle)
         commandInput = EditText(this).apply {
             hint = "Tell JARVIS what you want done..."
             setHintTextColor(Color.rgb(103, 137, 157))
@@ -184,12 +229,16 @@ class MainActivity : Activity() {
         root.addView(commandOutput, cardParams())
         root.addView(label("For multi-step work, ask JARVIS to create a plan first. Destructive or sensitive steps remain subject to approval.", muted, 10f))
 
-        root.addView(sectionTitle("VOICE // NEURAL INTERFACE"))
+        val voiceTitle = sectionTitle("VOICE // NEURAL INTERFACE")
+        sectionAnchors["VOICE"] = voiceTitle
+        root.addView(voiceTitle)
         root.addView(label("Start JARVIS in Termux, then connect this device. Your microphone and speaker connect directly to the local voice bridge.", muted, 13f))
         root.addView(actionButton("ESTABLISH VOICE LINK", true) { startVoiceSession() })
         root.addView(actionButton("DISCONNECT VOICE LINK", false) { stopVoiceSession() })
 
-        root.addView(sectionTitle("OPTICAL // SCREEN AWARENESS"))
+        val visionTitle = sectionTitle("OPTICAL // SCREEN AWARENESS")
+        sectionAnchors["VISION"] = visionTitle
+        root.addView(visionTitle)
         root.addView(label("Share your screen only when you approve the Android capture prompt. Screen control requires the JARVIS Accessibility service.", muted, 13f))
         root.addView(actionButton("ENABLE SCREEN CONTROL", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
