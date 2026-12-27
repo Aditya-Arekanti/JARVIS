@@ -42,6 +42,8 @@ class MainActivity : Activity() {
     private lateinit var commandOutput: TextView
     private lateinit var core: JarvisCoreView
     private val integrationExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var remoteMissionState: String? = null
+    @Volatile private var remoteMissionDetail: String? = null
 
     private val cyan = Color.rgb(76, 224, 255)
     private val muted = Color.rgb(133, 166, 185)
@@ -295,11 +297,14 @@ class MainActivity : Activity() {
         controlValue.text = accessibilityStatus()
         castValue.text = castStatus()
         val mission = JarvisMissionManager.snapshot(this)
-        missionValue.text = missionStatus()
-        missionDetail.text = if (mission.state.name == "IDLE") "Ready for your next instruction." else mission.detail
-        missionValue.setTextColor(when (mission.state.name) {
-            "FAILED", "UNCERTAIN" -> Color.rgb(255, 174, 86)
-            "COMPLETED" -> Color.rgb(105, 235, 170)
+        val displayMissionState = remoteMissionState ?: missionStatus()
+        missionValue.text = displayMissionState
+        missionDetail.text = remoteMissionDetail
+            ?: if (mission.state.name == "IDLE") "Ready for your next instruction." else mission.detail
+        missionValue.setTextColor(when {
+            displayMissionState.contains("FAILED") || displayMissionState.contains("APPROVAL") ||
+                displayMissionState.contains("PAUSED") -> Color.rgb(255, 174, 86)
+            displayMissionState.contains("COMPLETE") -> Color.rgb(105, 235, 170)
             else -> cyan
         })
         voiceValue.setTextColor(when (state) {
@@ -310,13 +315,18 @@ class MainActivity : Activity() {
         controlValue.setTextColor(if (controlValue.text == "ENABLED") Color.rgb(105, 235, 170) else Color.rgb(255, 174, 86))
         castValue.setTextColor(if (castValue.text == "STREAMING") Color.rgb(105, 235, 170) else muted)
         core.setState(when {
-            state == "FAILED" || mission.state.name == "FAILED" || mission.state.name == "UNCERTAIN" -> "ALERT"
+            state == "FAILED" || displayMissionState.contains("FAILED") ||
+                displayMissionState.contains("APPROVAL") || displayMissionState.contains("PAUSED") -> "ALERT"
             state == "CONNECTED" -> "LISTENING"
-            state == "CONNECTING" || mission.state.name == "PLANNING" || mission.state.name == "VERIFYING" -> "THINKING"
-            mission.state.name == "EXECUTING" || mission.state.name == "COMPLETED" || castValue.text == "STREAMING" -> "ACTIVE"
+            state == "CONNECTING" || displayMissionState.contains("QUEUED") ||
+                mission.state.name == "PLANNING" || mission.state.name == "VERIFYING" -> "THINKING"
+            displayMissionState.contains("RUNNING") || displayMissionState.contains("COMPLETE") ||
+                mission.state.name == "EXECUTING" || mission.state.name == "COMPLETED" ||
+                castValue.text == "STREAMING" -> "ACTIVE"
             else -> "IDLE"
         })
-        val liveDetail = if (mission.state.name != "IDLE") mission.detail else detail
+        val liveDetail = remoteMissionDetail
+            ?: if (mission.state.name != "IDLE") mission.detail else detail
         core.setStatusText(liveDetail.ifBlank { "AWAITING COMMAND" })
         statusHandler.removeCallbacks(refreshLoop)
         statusHandler.postDelayed(refreshLoop, 1000L)
@@ -324,6 +334,65 @@ class MainActivity : Activity() {
 
     private val refreshLoop = object : Runnable {
         override fun run() { refreshDashboard() }
+    }
+
+    private fun refreshMissionStatus() {
+        integrationExecutor.execute {
+            try {
+                val connection = (URL("http://127.0.0.1:21339/missions/status")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 1800
+                    readTimeout = 2200
+                    useCaches = false
+                }
+                val payload = try {
+                    if (connection.responseCode != 200) throw IllegalStateException("Mission status unavailable")
+                    JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                } finally {
+                    connection.disconnect()
+                }
+                val waiting = payload.optInt("waiting_approval")
+                val pending = payload.optInt("pending_missions")
+                val failed = payload.optInt("failed_missions")
+                val paused = payload.optInt("paused_missions")
+                val unverified = payload.optInt("unverified_missions")
+                val completed = payload.optInt("completed_missions")
+                val recent = payload.optJSONArray("recent_missions")
+                val latest = if (recent != null && recent.length() > 0) recent.getJSONObject(recent.length() - 1) else null
+                val latestStatus = latest?.optString("status", "")?.uppercase().orEmpty()
+                remoteMissionState = when {
+                    waiting > 0 || latestStatus == "WAITING_APPROVAL" -> "APPROVAL REQUIRED"
+                    failed > 0 || latestStatus == "FAILED" -> "MISSION FAILED"
+                    paused > 0 || latestStatus == "PAUSED_RECOVERY" -> "MISSION PAUSED"
+                    unverified > 0 || latestStatus == "UNVERIFIED" -> "VERIFY RESULT"
+                    latestStatus in setOf("RUNNING", "EXECUTING") -> "MISSION RUNNING"
+                    pending > 0 || latestStatus == "PENDING" -> "MISSION QUEUED"
+                    completed > 0 || latestStatus == "COMPLETED" -> "MISSION COMPLETE"
+                    payload.optBoolean("running") -> "AUTONOMY ONLINE"
+                    else -> "STANDBY"
+                }
+                val description = latest?.optString("description", "").orEmpty()
+                val result = latest?.optString("result", "").orEmpty()
+                remoteMissionDetail = when {
+                    description.isNotBlank() && result.isNotBlank() -> "$description — $result".take(240)
+                    description.isNotBlank() -> description.take(240)
+                    payload.optBoolean("running") -> "Autonomy supervisor online. Waiting for events."
+                    else -> "No autonomous mission is currently active."
+                }
+            } catch (_: Exception) {
+                remoteMissionState = null
+                remoteMissionDetail = null
+            }
+            statusHandler.post { if (!isFinishing) refreshDashboard() }
+        }
+    }
+
+    private val missionRefreshLoop = object : Runnable {
+        override fun run() {
+            refreshMissionStatus()
+            statusHandler.postDelayed(this, 15000L)
+        }
     }
 
     private fun submitCommand() {
@@ -463,14 +532,18 @@ class MainActivity : Activity() {
         refreshDashboard()
         if (::integrationValue.isInitialized) {
             refreshIntegrations()
+            refreshMissionStatus()
             statusHandler.removeCallbacks(integrationRefreshLoop)
             statusHandler.postDelayed(integrationRefreshLoop, 15000L)
+            statusHandler.removeCallbacks(missionRefreshLoop)
+            statusHandler.postDelayed(missionRefreshLoop, 15000L)
         }
     }
 
     override fun onPause() {
         statusHandler.removeCallbacks(refreshLoop)
         statusHandler.removeCallbacks(integrationRefreshLoop)
+        statusHandler.removeCallbacks(missionRefreshLoop)
         super.onPause()
     }
 
