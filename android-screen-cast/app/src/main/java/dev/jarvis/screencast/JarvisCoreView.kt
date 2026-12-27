@@ -357,7 +357,7 @@ class JarvisCoreView(context: Context) : View(context) {
                 colour = mix(colour, chroma, density * 0.72);
                 colour += cyanTone * wisps * body * (0.045 + energy * 0.055);
                 colour += violetTone * softVolume * body * 0.055;
-                float atmosphere = smoothstep(1.05, 0.12, abs(uv.y) + abs(uv.x) * 0.16);
+                float atmosphere = 1.0 - smoothstep(0.12, 1.05, abs(uv.y) + abs(uv.x) * 0.16);
                 colour *= 0.78 + atmosphere * 0.22;
                 return half4(half3(colour), 1.0);
             }
