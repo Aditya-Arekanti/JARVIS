@@ -1,4 +1,4 @@
-# FRIDAY Android Companion
+# JARVIS Android Companion
 
 The Android companion provides a direct local voice session, screen casting,
 and optional screen control.
@@ -10,16 +10,16 @@ telephone number, a SIM, or an external VoIP provider.
 
 ### Start a conversation
 
-1. Start the FRIDAY process in Termux.
+1. Start the JARVIS process in Termux.
 2. Confirm that Termux reports the audio bridge listening on
    `127.0.0.1:21344`.
-3. Open FRIDAY Android Companion.
-4. Tap **START FRIDAY VOICE SESSION**.
+3. Open JARVIS Android Companion.
+4. Tap **START JARVIS VOICE SESSION**.
 5. Grant microphone permission when Android asks.
 6. Wait for the screen to show `CONNECTED`.
-7. Speak normally. FRIDAY processes your speech through Termux and replies
+7. Speak normally. JARVIS processes your speech through Termux and replies
    through the Android speaker.
-8. Tap **END FRIDAY VOICE SESSION** when finished.
+8. Tap **END JARVIS VOICE SESSION** when finished.
 
 The Android companion connects to Termux over loopback TCP:
 
@@ -31,7 +31,7 @@ The Termux process must remain running. If it is stopped, the Android app
 cannot transcribe speech or generate replies.
 
 The audio stream uses mono 16 kHz PCM16. Android captures microphone audio,
-Termux transcribes it with the configured Needle model, FRIDAY handles the
+Termux transcribes it with the configured Needle model, JARVIS handles the
 recognized prompt, and the configured voice backend returns synthesized audio.
 
 The audio token is retrieved through the local control bridge and must match
@@ -42,15 +42,15 @@ rejected.
 
 Screen control is separate from voice-session microphone access.
 
-Tap **ENABLE SCREEN CONTROL** only when you want FRIDAY to inspect or perform
+Tap **ENABLE SCREEN CONTROL** only when you want JARVIS to inspect or perform
 bounded actions in the foreground Android app. Android Accessibility access
 can inspect screen content and interact with app interfaces.
 
 ## Live screen cast
 
-Tap **START LIVE CAST** and approve Android's screen-sharing prompt.
+Tap **START LIVE SCREEN** and approve Android's screen-sharing prompt.
 Android displays its screen-sharing indicator while casting. Tap
-**STOP LIVE CAST** to end the session.
+**STOP LIVE SCREEN** to end the session.
 
 ## Permissions
 
@@ -60,5 +60,5 @@ Android displays its screen-sharing indicator while casting. Tap
 - Phone and contacts permissions are not required to start a direct voice
   conversation.
 
-Optional scheduled FRIDAY alerts may use Android's Telecom notification
+Optional scheduled JARVIS alerts may use Android's Telecom notification
 mechanism, but that is separate from the direct voice-session experience.
