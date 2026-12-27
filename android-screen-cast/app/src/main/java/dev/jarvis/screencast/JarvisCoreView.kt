@@ -33,7 +33,6 @@ class JarvisCoreView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var phase = 0f
     private var state = "IDLE"
-    private var statusText = "AWAITING COMMAND"
     private val density = resources.displayMetrics.density
 
     private val gpuField: RuntimeShader? = if (Build.VERSION.SDK_INT >= 33) RuntimeShader(FIELD_SHADER) else null
@@ -52,14 +51,6 @@ class JarvisCoreView(context: Context) : View(context) {
 
     fun setState(value: String) {
         if (state != value) { state = value; invalidate() }
-    }
-
-    fun setStatusText(value: String) {
-        val safe = value.replace('\n', ' ').take(56)
-        if (safe.isNotBlank() && statusText != safe) {
-            statusText = safe.uppercase()
-            invalidate()
-        }
     }
 
     private fun speed() = when (state) {
@@ -265,8 +256,6 @@ class JarvisCoreView(context: Context) : View(context) {
             canvas.drawCircle(x, y, dp(if (i % 4 == 0) 1.6f else 0.75f), paint)
             paint.maskFilter = null
         }
-
-        drawFieldLabels(canvas, w, h, cx, pale, cyan, amber, alert)
     }
 
     }
