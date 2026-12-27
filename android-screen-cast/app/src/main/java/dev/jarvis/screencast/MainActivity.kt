@@ -298,7 +298,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); letterSpacing = .06f
         })
         hudView = Mark85HudView(this).apply { contentDescription = "MARK 85 JARVIS holographic intelligence core" }
-        workspace.addView(hudView, LinearLayout.LayoutParams(-1, dp(405)).apply { topMargin = dp(2) })
+        workspace.addView(hudView, LinearLayout.LayoutParams(-1, dp(340)).apply { topMargin = dp(2) })
 
         val diagnosticPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -389,7 +389,8 @@ class MainActivity : Activity() {
         workspace.addView(composer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
         val shell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(1, 8, 17)) }
-        shell.addView(workspace, LinearLayout.LayoutParams(-1, 0, 1f))
+        val workspaceScroll = ScrollView(this).apply { isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER; addView(workspace) }
+        shell.addView(workspaceScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         shell.addView(toolsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val backBar = TextView(this).apply {
             text = "◈   J.A.R.V.I.S. SYSTEMS"; gravity = Gravity.CENTER
