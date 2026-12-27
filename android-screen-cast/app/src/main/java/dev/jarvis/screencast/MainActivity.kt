@@ -21,6 +21,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private val projectionRequest = 7021
@@ -32,7 +36,9 @@ class MainActivity : Activity() {
     private lateinit var castValue: TextView
     private lateinit var missionValue: TextView
     private lateinit var missionDetail: TextView
+    private lateinit var integrationValue: TextView
     private lateinit var core: JarvisCoreView
+    private val integrationExecutor = Executors.newSingleThreadExecutor()
 
     private val cyan = Color.rgb(76, 224, 255)
     private val muted = Color.rgb(133, 166, 185)
@@ -110,6 +116,24 @@ class MainActivity : Activity() {
         }
         systems.addView(missionDetail)
         root.addView(systems, cardParams())
+
+        root.addView(sectionTitle("CONNECTED INTELLIGENCE // PLUGINS"))
+        val integrations = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(panel)
+                setStroke(dp(1), Color.rgb(24, 76, 101))
+            }
+            setPadding(dp(13), dp(10), dp(13), dp(12))
+        }
+        integrationValue = label("WAITING FOR LOCAL JARVIS BRIDGE", muted, 11f).apply {
+            setLineSpacing(dp(4).toFloat(), 1f)
+        }
+        integrations.addView(integrationValue)
+        root.addView(integrations, cardParams())
+        root.addView(actionButton("REFRESH CONNECTION STATUS", false) { refreshIntegrations() })
+        root.addView(label("Google / Gmail • GitHub • Reddit • YouTube • Meta • LinkedIn. Account access is granted separately through each provider's OAuth consent. Tokens remain in Termux; this screen receives status only.", muted, 10f))
 
         root.addView(sectionTitle("VOICE // NEURAL INTERFACE"))
         root.addView(label("Start JARVIS in Termux, then connect this device. Your microphone and speaker connect directly to the local voice bridge.", muted, 13f))
@@ -271,6 +295,59 @@ class MainActivity : Activity() {
         override fun run() { refreshDashboard() }
     }
 
+    private fun refreshIntegrations() {
+        integrationValue.text = "CHECKING LOCAL CONNECTOR STATUS..."
+        integrationExecutor.execute {
+            val rendered = try {
+                val connection = (URL("http://127.0.0.1:21339/integrations/status")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 1800
+                    readTimeout = 2200
+                    useCaches = false
+                }
+                try {
+                    if (connection.responseCode != 200) {
+                        throw IllegalStateException("Bridge returned HTTP ${connection.responseCode}")
+                    }
+                    val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val providers = payload.optJSONArray("providers")
+                    if (providers == null || providers.length() == 0) {
+                        "NO CONNECTORS REGISTERED"
+                    } else {
+                        buildString {
+                            for (index in 0 until providers.length()) {
+                                val provider = providers.getJSONObject(index)
+                                val name = provider.optString("provider", "unknown").uppercase()
+                                val state = when {
+                                    provider.optBoolean("connected") -> "CONNECTED"
+                                    provider.optBoolean("configured") -> "READY TO AUTHORIZE"
+                                    else -> "NEEDS APP CREDENTIALS"
+                                }
+                                append(name).append("  ·  ").append(state)
+                                if (index < providers.length() - 1) append('\n')
+                            }
+                        }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                "TERMUX BRIDGE OFFLINE\nStart JARVIS in Termux to view live account status."
+            }
+            statusHandler.post {
+                if (::integrationValue.isInitialized) integrationValue.text = rendered
+            }
+        }
+    }
+
+    private val integrationRefreshLoop = object : Runnable {
+        override fun run() {
+            refreshIntegrations()
+            statusHandler.postDelayed(this, 15000L)
+        }
+    }
+
     private fun startVoiceSession() {
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), audioPermissionRequest)
@@ -317,15 +394,22 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshDashboard()
+        if (::integrationValue.isInitialized) {
+            refreshIntegrations()
+            statusHandler.removeCallbacks(integrationRefreshLoop)
+            statusHandler.postDelayed(integrationRefreshLoop, 15000L)
+        }
     }
 
     override fun onPause() {
         statusHandler.removeCallbacks(refreshLoop)
+        statusHandler.removeCallbacks(integrationRefreshLoop)
         super.onPause()
     }
 
     override fun onDestroy() {
         statusHandler.removeCallbacksAndMessages(null)
+        integrationExecutor.shutdownNow()
         super.onDestroy()
     }
 
