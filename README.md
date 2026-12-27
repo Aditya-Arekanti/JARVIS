@@ -1,14 +1,14 @@
-# FRIDAY — Personal Android AI Assistant
+# JARVIS — Personal Android AI Assistant
 
-FRIDAY is the rebranded continuation of the existing Android/Termux assistant codebase. It combines natural-language conversation, phone and shell actions, persistent memory, web search, optional voice input/output, Gmail and WhatsApp integrations, background jobs, scheduled actions, screen perception/control, and a local document knowledge hub.
+JARVIS is the rebranded continuation of the existing Android/Termux assistant codebase. It combines natural-language conversation, phone and shell actions, persistent memory, web search, optional voice input/output, Gmail and WhatsApp integrations, background jobs, scheduled actions, screen perception/control, and a local document knowledge hub.
 
-> **Safety and compatibility:** FRIDAY can run commands on your phone and access personal data through permissions you grant it. Review actions and permissions carefully. Destructive data-loss actions require confirmation; the shell command guard is a separate safety layer, not a sandbox.
+> **Safety and compatibility:** JARVIS can run commands on your phone and access personal data through permissions you grant it. Review actions and permissions carefully. Destructive data-loss actions require confirmation; the shell command guard is a separate safety layer, not a sandbox.
 >
-> This migration deliberately preserves legacy Python module names, `JARVIS_*` environment variables, the `~/jarvis` Termux installation path, and existing `jarvis` commands to avoid breaking installed setups. New `friday` command aliases are added alongside them.
+> This migration deliberately preserves legacy Python module names, `JARVIS_*` environment variables, the `~/jarvis` Termux installation path, and existing `jarvis` commands to avoid breaking installed setups. The legacy `friday` command aliases remain available for backward compatibility; the assistant's visible identity is JARVIS.
 >
-> **Wake-word status:** the bundled offline acoustic model is currently trained for **“Hey Jarvis”**. Do not expect “Hey FRIDAY” to wake the listener yet. A new FRIDAY acoustic model must be trained and validated before changing that behavior.
+> **Wake-word status:** the bundled offline acoustic model is currently trained for **“Hey Jarvis”**. Do not expect “Hey JARVIS” to wake the listener yet. A new JARVIS acoustic model must be trained and validated before changing that behavior.
 >
-> **Android build status:** this repository contains the Android device companion (screen control and local calling bridge), not the separate standalone full assistant APK. The companion package ID remains `dev.jarvis.screencast` for compatibility; its visible app identity is FRIDAY.
+> **Android build status:** this repository contains the Android device companion (screen control and local calling bridge), not the separate standalone full assistant APK. The companion package ID remains `dev.jarvis.screencast` for compatibility; its visible app identity is JARVIS.
 
 ## Install
 
@@ -34,11 +34,11 @@ bash install.sh --with-kitten   # install lightweight KittenTTS Pico ONNX runtim
 bash install.sh --help          # show installer options
 ```
 
-The optional voice setup downloads the Android ARM64 Needle runner and Whistle speech model, and installs OpenWakeWord dependencies. Python audio dependencies may still fail on Android if compatible wheels are unavailable. Core FRIDAY does not require optional voice packages.
+The optional voice setup downloads the Android ARM64 Needle runner and Whistle speech model, and installs OpenWakeWord dependencies. Python audio dependencies may still fail on Android if compatible wheels are unavailable. Core JARVIS does not require optional voice packages.
 
 ### KittenTTS Pico (bundled local voice backend)
 
-KittenTTS is integrated into the FRIDAY repository; it no longer depends on a separate `~/KittenTTS` checkout or an external worker file. Install its lightweight ONNX path with:
+KittenTTS is integrated into the JARVIS repository; it no longer depends on a separate `~/KittenTTS` checkout or an external worker file. Install its lightweight ONNX path with:
 
 ```bash
 bash scripts/install_kitten_tts.sh
@@ -47,9 +47,9 @@ bash install.sh --with-kitten
 friday-setup voice
 ```
 
-The installer pins KittenML 0.9.7 without its heavyweight PyTorch stack, uses Termux's ONNX Runtime package, and installs the lightweight phonemization dependencies. Its Pico English frontend has a safe unknown-token path and falls back to eSpeak NG when the optional Misaki/PyTorch frontend is unavailable; this Termux configuration does not require spaCy or NLTK. The worker imports the installed KittenML package, rejects imports from a sibling `~/KittenTTS` checkout, and keeps all FRIDAY-owned code, logs and generated audio under `~/jarvis`. The Pico model weights are downloaded from Hugging Face on the first worker start and cached locally; they are not committed to Git. The worker stays resident, preloads the model once, and exposes only a loopback socket to FRIDAY. Model files are cached under `cache/huggingface/` and generated audio under `cache/kitten_tts/`, both inside the FRIDAY checkout by default. Set `JARVIS_KITTEN_OFFLINE=1` after the model has been cached to disable network access for model loading. The selected voice is configured through `friday-setup voice` or `JARVIS_KITTEN_VOICE`.
+The installer pins KittenML 0.9.7 without its heavyweight PyTorch stack, uses Termux's ONNX Runtime package, and installs the lightweight phonemization dependencies. Its Pico English frontend has a safe unknown-token path and falls back to eSpeak NG when the optional Misaki/PyTorch frontend is unavailable; this Termux configuration does not require spaCy or NLTK. The worker imports the installed KittenML package, rejects imports from a sibling `~/KittenTTS` checkout, and keeps all JARVIS-owned code, logs and generated audio under `~/jarvis`. The Pico model weights are downloaded from Hugging Face on the first worker start and cached locally; they are not committed to Git. The worker stays resident, preloads the model once, and exposes only a loopback socket to JARVIS. Model files are cached under `cache/huggingface/` and generated audio under `cache/kitten_tts/`, both inside the JARVIS checkout by default. Set `JARVIS_KITTEN_OFFLINE=1` after the model has been cached to disable network access for model loading. The selected voice is configured through `friday-setup voice` or `JARVIS_KITTEN_VOICE`.
 
-This backend is optional because its Python frontend dependencies and model download are separate from the core FRIDAY install. It uses the compact Pico ONNX model rather than KittenTTS's much larger PyTorch model family.
+This backend is optional because its Python frontend dependencies and model download are separate from the core JARVIS install. It uses the compact Pico ONNX model rather than KittenTTS's much larger PyTorch model family.
 
 ## Local AI and provider switching
 
@@ -59,17 +59,17 @@ Switch the primary chat model at any time with:
 friday-setup ai
 ```
 
-FRIDAY supports Groq (default, full tool calling), a local OpenAI-compatible endpoint
+JARVIS supports Groq (default, full tool calling), a local OpenAI-compatible endpoint
 (such as Ollama), or a custom OpenAI-compatible API. Local and custom endpoints are
 chat-only by default; actions are routed through Groq unless tool calling is explicitly
 enabled for a model that has been verified to support it. The LFM2.5 350M preset is
 intended for lightweight conversation, not reliable tool execution.
 
 For the Ollama LFM2.5 350M preset, see [docs/local-ai.md](docs/local-ai.md) and
-`Modelfile.lfm2.5-350m`. FRIDAY packs relevant persistent memory, recent turns, and
+`Modelfile.lfm2.5-350m`. JARVIS packs relevant persistent memory, recent turns, and
 the current request into a bounded context for small local models. This helps context
 continuity but cannot remove the reasoning limitations of a 350M-parameter model.
-Provider changes apply after restarting FRIDAY.
+Provider changes apply after restarting JARVIS.
 
 ## First-time setup and configuration
 
@@ -104,7 +104,7 @@ Press Enter to keep existing values or skip optional questions. Completed sectio
 
 Secrets and personal state belong in local, git-ignored files such as `.env`, `contacts.json`, `priority_contacts.txt` and `whatsapp/auth/`. Never commit these files or paste API keys into public issues. See [`.env.example`](.env.example) for supported environment variables.
 
-## Start and exit FRIDAY
+## Start and exit JARVIS
 
 From `~/jarvis`, start the main terminal interface:
 
@@ -118,7 +118,7 @@ The old `jarvis` command remains available as a compatibility alias. Start the s
 friday-cli
 ```
 
-Type a request and press **Enter**. The UI shows FRIDAY's standby, listening, thinking, speaking and alert states. The plain CLI prints responses and accepts typed or available voice input. Type `exit` or `quit` to leave the CLI; in the UI, use `/q`, `/quit`, `/exit` or **Ctrl-C**.
+Type a request and press **Enter**. The UI shows JARVIS's standby, listening, thinking, speaking and alert states. The plain CLI prints responses and accepts typed or available voice input. Type `exit` or `quit` to leave the CLI; in the UI, use `/q`, `/quit`, `/exit` or **Ctrl-C**.
 
 ### Terminal UI keyboard controls
 
@@ -129,7 +129,7 @@ Type a request and press **Enter**. The UI shows FRIDAY's standby, listening, th
 - **Backspace / Delete:** edit text; **Ctrl-U:** clear the input line; **Ctrl-W:** delete the previous word.
 - The UI has visual-only state previews: `/listening`, `/thinking`, `/speaking`, `/alert`, `/standby`.
 
-## What to ask FRIDAY to do
+## What to ask JARVIS to do
 
 Most tasks are requested in ordinary language. These are examples of supported routes and useful starting prompts; exact results depend on Android permissions, installed apps, configured accounts, network access and running services.
 
@@ -147,7 +147,7 @@ list running processes
 check if whatsapp_daemon.sh is running
 ```
 
-FRIDAY can perform local Android actions, inspect system resources, launch supported apps/settings, inspect processes and run shell commands. App aliases are defined in the code, so an app that is not recognized may need a package-name alias. Phone-control capabilities depend on Termux:API and Android permissions.
+JARVIS can perform local Android actions, inspect system resources, launch supported apps/settings, inspect processes and run shell commands. App aliases are defined in the code, so an app that is not recognized may need a package-name alias. Phone-control capabilities depend on Termux:API and Android permissions.
 
 ### Web search and deeper research
 
@@ -169,11 +169,11 @@ wa send Rahul "I'll call you later"
 call Rahul
 ```
 
-FRIDAY can resolve names from Android contacts and send messages through the linked WhatsApp bridge. Unquoted natural-language requests may have a message drafted; when you need the **exact wording**, put it in quotes as in the `wa send` example. Direct messages and group messages have different flows: **group messages require explicit confirmation** before sending. A `call <contact name>` request uses the Termux phone-call integration; verify the resolved contact before proceeding.
+JARVIS can resolve names from Android contacts and send messages through the linked WhatsApp bridge. Unquoted natural-language requests may have a message drafted; when you need the **exact wording**, put it in quotes as in the `wa send` example. Direct messages and group messages have different flows: **group messages require explicit confirmation** before sending. A `call <contact name>` request uses the Termux phone-call integration; verify the resolved contact before proceeding.
 
 #### Conservative WhatsApp auto-replies
 
-The optional direct-message auto-reply worker runs in the background and uses recent chat history, Groq tool calls, Knowledge Hub search, and filename-only search in approved shared media folders. It sends grounded replies automatically. If a request only lacks a detail, it asks the contact a concise clarification rather than interrupting the owner. Only genuine owner-only decisions and security/privacy incidents create a local review; FRIDAY does not send a generic "I'll check with the owner" acknowledgement.
+The optional direct-message auto-reply worker runs in the background and uses recent chat history, Groq tool calls, Knowledge Hub search, and filename-only search in approved shared media folders. It sends grounded replies automatically. If a request only lacks a detail, it asks the contact a concise clarification rather than interrupting the owner. Only genuine owner-only decisions and security/privacy incidents create a local review; JARVIS does not send a generic "I'll check with the owner" acknowledgement.
 
 ```text
 wa-reply <review-id> 1
@@ -191,15 +191,15 @@ wa
 bash whatsapp_daemon.sh
 ```
 
-The main FRIDAY runtime also attempts to start the bridge when needed. Do not run multiple copies unnecessarily.
+The main JARVIS runtime also attempts to start the bridge when needed. Do not run multiple copies unnecessarily.
 
 ### Unified digital context
 
-FRIDAY is designed around one local intelligence and memory layer rather than unrelated platform-specific bots. The WhatsApp worker can combine its conversation history with relevant durable FRIDAY memory, and stores a local, service-scoped conversation index in `data/unified_context.db`. Private conversation threads remain partitioned: a WhatsApp group transcript is not automatically mixed with another person's private chat. Cross-service identity matching and full autonomous Instagram/other-platform conversation management are not yet implemented; each platform remains limited by its available API, account type, and granted permissions.
+JARVIS is designed around one local intelligence and memory layer rather than unrelated platform-specific bots. The WhatsApp worker can combine its conversation history with relevant durable JARVIS memory, and stores a local, service-scoped conversation index in `data/unified_context.db`. Private conversation threads remain partitioned: a WhatsApp group transcript is not automatically mixed with another person's private chat. Cross-service identity matching and full autonomous Instagram/other-platform conversation management are not yet implemented; each platform remains limited by its available API, account type, and granted permissions.
 
 ### Social accounts and feed review
 
-FRIDAY includes optional social integrations for GitHub, Reddit, YouTube, Instagram, Facebook Pages, and LinkedIn. Ask naturally, for example:
+JARVIS includes optional social integrations for GitHub, Reddit, YouTube, Instagram, Facebook Pages, and LinkedIn. Ask naturally, for example:
 
 ```text
 Which social accounts are connected?
@@ -214,7 +214,7 @@ Configure tokens in the private `.env` file; see [social/README.md](social/READM
 
 #### Native app connections
 
-The new native connectors use official provider APIs, OAuth authorization, local token storage, signed webhooks, and background workers. No paid integration broker or hosted Composio session is required. Each connector is implemented and maintained inside FRIDAY. Provider permissions still apply: an API cannot expose actions or private data that the provider does not grant to the account. These integrations are **background-only**: they do not tap, scroll, read screens, launch foreground app workflows, or use Accessibility/UI automation as a fallback. If a provider does not expose a capability through an API or webhook, FRIDAY reports it as unavailable rather than simulating a human through the app UI. The existing Baileys-based WhatsApp Web bridge is a separate legacy integration and is not the official WhatsApp Cloud API.
+The new native connectors use official provider APIs, OAuth authorization, local token storage, signed webhooks, and background workers. No paid integration broker or hosted Composio session is required. Each connector is implemented and maintained inside JARVIS. Provider permissions still apply: an API cannot expose actions or private data that the provider does not grant to the account. These integrations are **background-only**: they do not tap, scroll, read screens, launch foreground app workflows, or use Accessibility/UI automation as a fallback. If a provider does not expose a capability through an API or webhook, JARVIS reports it as unavailable rather than simulating a human through the app UI. The existing Baileys-based WhatsApp Web bridge is a separate legacy integration and is not the official WhatsApp Cloud API.
 
 The native connector foundation includes:
 - `integrations/oauth.py`: OAuth 2.0 Authorization Code + PKCE, one-time state validation, refresh-token support, and restrictive local token-file permissions.
@@ -232,11 +232,11 @@ This is not a universal full-access integration. The webhook receiver binds to l
 
 ## Gmail
 
-After configuring Gmail with `friday-setup gmail`, ask FRIDAY in natural language to search or summarize recent email, find messages, or send an email. Gmail uses IMAP/SMTP and a Google App Password. If several accounts are configured, setup can select a default account. Email access will not work until valid credentials and network connectivity are available.
+After configuring Gmail with `friday-setup gmail`, ask JARVIS in natural language to search or summarize recent email, find messages, or send an email. Gmail uses IMAP/SMTP and a Google App Password. If several accounts are configured, setup can select a default account. Email access will not work until valid credentials and network connectivity are available.
 
 ### Coding / programming backend
 
-FRIDAY has a separate, configurable coding-agent backend for repository work. It does not replace Groq for normal conversation or OmniRoute for FRIDAY's existing reasoning/planning paths. The default preset is Claude Code; Codex CLI is also built in. Cline, Freebuff, and other local coding agents can be connected with a custom command template.
+JARVIS has a separate, configurable coding-agent backend for repository work. It does not replace Groq for normal conversation or OmniRoute for JARVIS's existing reasoning/planning paths. The default preset is Claude Code; Codex CLI is also built in. Cline, Freebuff, and other local coding agents can be connected with a custom command template.
 
 Configure it interactively:
 
@@ -244,7 +244,7 @@ Configure it interactively:
 friday-setup coding
 ```
 
-After configuration, use ordinary language. For example, ask FRIDAY to “inspect this repository, fix the failing parser tests, and run the test suite.” Requests to build, modify, debug, test, or otherwise work on software are automatically routed to the selected coding CLI. Conceptual questions such as “What is a Python generator?” remain with the conversational assistant. Other FRIDAY tasks continue through their existing routes.
+After configuration, use ordinary language. For example, ask JARVIS to “inspect this repository, fix the failing parser tests, and run the test suite.” Requests to build, modify, debug, test, or otherwise work on software are automatically routed to the selected coding CLI. Conceptual questions such as “What is a Python generator?” remain with the conversational assistant. Other JARVIS tasks continue through their existing routes.
 
 Configuration is stored in the private, git-ignored `.env` file:
 
@@ -255,17 +255,17 @@ Configuration is stored in the private, git-ignored `.env` file:
 | `JARVIS_CODING_WORKSPACE` | Project directory the coding agent operates in |
 | `JARVIS_CODING_TIMEOUT` | Maximum run time in seconds (30–7200) |
 
-Examples: Claude Code uses `claude -p {prompt}`; Codex uses `codex exec {prompt}`. For Cline, Freebuff, or another tool, enter the command syntax supported by the installed CLI version. Authentication and provider routing remain managed by that CLI, so an existing Claude Code → OmniRoute setup can continue to work without coupling FRIDAY to OmniRoute.
+Examples: Claude Code uses `claude -p {prompt}`; Codex uses `codex exec {prompt}`. For Cline, Freebuff, or another tool, enter the command syntax supported by the installed CLI version. Authentication and provider routing remain managed by that CLI, so an existing Claude Code → OmniRoute setup can continue to work without coupling JARVIS to OmniRoute.
 
 The adapter invokes an argument vector without a shell, runs in the configured workspace, stores process output in temporary files to avoid unbounded RAM use, and enforces a timeout. It does not install coding agents or configure their credentials. Keep API keys out of command templates; use the CLI's normal authentication or environment configuration. A coding agent can modify files and run commands with the permissions of its own process; use a dedicated workspace and review changes. Its own approval/sandbox settings remain in force.
 
 ### Memory and multi-agent discussion
 
-FRIDAY has persistent personal/project memory and can use relevant stored context in later responses. Useful explicit commands:
+JARVIS has persistent personal/project memory and can use relevant stored context in later responses. Useful explicit commands:
 
 ```text
 /remember I prefer concise technical explanations
-/project FRIDAY is installed in ~/jarvis on Termux
+/project JARVIS is installed in ~/jarvis on Termux
 /memory
 /memory personal
 /memory project
@@ -316,9 +316,9 @@ Multi-step plans use the explicit `/task` commands above. Plans are limited to 1
 
 The Agent Engine uses OmniRoute for bounded planning and execution, while Groq handles fast requests and tool-driven interactions. Direct natural-language action requests such as “fix the project tests”, “inspect the codebase”, or “build a CLI tool” are planned and started immediately; task IDs remain internal. `/agent do <goal>` explicitly does the same. `/agent plan <goal>` remains available when you want a review-only plan, and `/agent run <task-id>` remains available for saved workflows. Plans contain at most 8 generated steps, each routed through the existing dispatcher and safeguards. Interrupted workflows are paused for review rather than automatically replayed. `/health` or `/agent health` shows read-only CPU, RAM, swap, storage, and local-service checks. A low-overhead background monitor checks every 5 minutes by default (configurable with `JARVIS_HEALTH_INTERVAL`, minimum 60 seconds) and reports newly appearing warnings; it never kills processes, restarts services, or deletes files. OmniRoute configuration is required for Agent Engine planning. Routine actions—including messages, calls, settings changes, and installs—run without an extra task-level approval. Destructive data-loss actions (such as deleting, wiping, formatting, or overwriting data) pause before execution. For a paused destructive step, `/task approve <id>` (typed in the plain CLI terminal) confirms only that step; `/task deny <id>` cancels the remaining plan. Voice and external sources cannot confirm the destructive step. Each step still goes through the normal dispatcher and its existing guards. This is not a sandbox; outcomes are based on the tool/dispatcher result and still require user verification for external effects.
 
-These let you run a shell command, start/manage background jobs, inspect job output and retrieve active Android notifications. FRIDAY can also route many shell/device tasks from natural-language requests.
+These let you run a shell command, start/manage background jobs, inspect job output and retrieve active Android notifications. JARVIS can also route many shell/device tasks from natural-language requests.
 
-**Safety approvals:** with the default strict shell policy, some risky shell operations are paused and not executed until you approve them from the interactive FRIDAY terminal. Follow the exact response, for example `approve ab12` or `deny ab12`. Codes expire after 10 minutes. Do not approve a command unless you understand its effect. The approval system is not a sandbox; `JARVIS_SHELL_POLICY=off` disables this guard and is not recommended.
+**Safety approvals:** with the default strict shell policy, some risky shell operations are paused and not executed until you approve them from the interactive JARVIS terminal. Follow the exact response, for example `approve ab12` or `deny ab12`. Codes expire after 10 minutes. Do not approve a command unless you understand its effect. The approval system is not a sandbox; `JARVIS_SHELL_POLICY=off` disables this guard and is not recommended.
 
 ### Timers, alarms and scheduled automations
 
@@ -333,11 +333,11 @@ list automations
 cancel auto-<id>
 ```
 
-Timers and alarms are sent to the Android Clock app through an Android intent. Verify that your Clock app accepted the request. Recurring daily alarms are not automatically configured by this route; set repeat days in Android Clock. FRIDAY also supports scheduled automations; use `list automations` to inspect scheduled items and cancel them with their returned ID.
+Timers and alarms are sent to the Android Clock app through an Android intent. Verify that your Clock app accepted the request. Recurring daily alarms are not automatically configured by this route; set repeat days in Android Clock. JARVIS also supports scheduled automations; use `list automations` to inspect scheduled items and cancel them with their returned ID.
 
 ### Notifications
 
-FRIDAY can inspect active Android notifications and summarize/analyze them. For example:
+JARVIS can inspect active Android notifications and summarize/analyze them. For example:
 
 ```text
 show my notifications
@@ -362,20 +362,20 @@ The core installer does not force-install all voice dependencies. To attempt the
 bash install.sh --with-voice
 ```
 
-This installs OpenWakeWord dependencies and downloads the ARM64 Needle runner and `whistle.cact` model; it no longer builds Whisper.cpp or downloads the Whisper tiny model. Python audio dependencies may still be incompatible with some Android/Termux environments. Grant microphone permission and confirm that the microphone backend works. FRIDAY may disable voice input when its listener or model is unavailable. Speech output uses the configured TTS path and may require network access depending on the provider.
+This installs OpenWakeWord dependencies and downloads the ARM64 Needle runner and `whistle.cact` model; it no longer builds Whisper.cpp or downloads the Whisper tiny model. Python audio dependencies may still be incompatible with some Android/Termux environments. Grant microphone permission and confirm that the microphone backend works. JARVIS may disable voice input when its listener or model is unavailable. Speech output uses the configured TTS path and may require network access depending on the provider.
 
 
 
 ### Speech output providers and low-latency chunking
 
-FRIDAY keeps Edge TTS as the default and supports local Piper, Sherpa (Alan/Bryce), and Phonon. Choose during setup or change later:
+JARVIS keeps Edge TTS as the default and supports local Piper, Sherpa (Alan/Bryce), and Phonon. Choose during setup or change later:
 
 ```bash
 ./voice-config
 friday-setup voice
 ```
 
-Choose **Edge** for the network-based en-GB-RyanNeural voice. **Piper** uses the configured local Piper model/runtime. **Alan/Bryce** use the persistent local Sherpa voice server. **Phonon** uses Gradium's compact English Phonon 31m q8 checkpoint through the Rust `ptts` CLI; Edwin is the default FRIDAY voice. **Kokoro-82M** loads the model pack matching the selected one of 157 stock voices and preloads a matching LPC-whisper style. Normal-size replies are sent as one utterance: one phonemizer pass and one ONNX inference, with a context-limit split only when the 510-token window is exceeded. An optional `kokoro-v1.0.int8.onnx` / `kokoro-v1.1-zh.int8.onnx` placed in `models/kokoro82m/` is preferred over FP16; XNNPACK is attempted for INT8, with CPU fallback. No INT8 model is bundled or fabricated. Voice setup pre-renders ten wake-word greetings plus a final idle-timeout sign-off with the selected speech provider and voice. After 20 seconds of inactivity, FRIDAY plays the sign-off once at 22% playback volume and immediately exits continuous-conversation mode; there is no second listening window. The quiet playback mode works with every selected TTS provider while retaining its voice. It is a low-volume whisper-style effect, not a separately trained breathy-whisper model.
+Choose **Edge** for the network-based en-GB-RyanNeural voice. **Piper** uses the configured local Piper model/runtime. **Alan/Bryce** use the persistent local Sherpa voice server. **Phonon** uses Gradium's compact English Phonon 31m q8 checkpoint through the Rust `ptts` CLI; Edwin is the default JARVIS voice. **Kokoro-82M** loads the model pack matching the selected one of 157 stock voices and preloads a matching LPC-whisper style. Normal-size replies are sent as one utterance: one phonemizer pass and one ONNX inference, with a context-limit split only when the 510-token window is exceeded. An optional `kokoro-v1.0.int8.onnx` / `kokoro-v1.1-zh.int8.onnx` placed in `models/kokoro82m/` is preferred over FP16; XNNPACK is attempted for INT8, with CPU fallback. No INT8 model is bundled or fabricated. Voice setup pre-renders ten wake-word greetings plus a final idle-timeout sign-off with the selected speech provider and voice. After 20 seconds of inactivity, JARVIS plays the sign-off once at 22% playback volume and immediately exits continuous-conversation mode; there is no second listening window. The quiet playback mode works with every selected TTS provider while retaining its voice. It is a low-volume whisper-style effect, not a separately trained breathy-whisper model.
 
 Install Phonon explicitly (the model download and Rust compilation are optional and are not forced on core-only installs):
 
@@ -386,11 +386,11 @@ friday-setup voice
 
 The installer builds `ptts` with Cargo and downloads the checkpoint files to `~/phonon-model` by default: `config.json`, `tokenizer.json`, `model.q8.gguf`, the original `default-voice.safetensors`, and the supported voice embeddings under `voices/`. It preserves the model's original default-voice file and selects Edwin explicitly. The English q8 weights are about 64.5 MB; Rust compilation needs additional temporary storage and can take several minutes. After the first download, Phonon synthesis works offline. To use another model directory, set `JARVIS_PHONON_DIR`; select the voice with `JARVIS_PHONON_VOICE` (Edwin, Toby, Aldric, Trevor, Hugh, Spencer, Bramwell, or `default`). Optional CPU tuning is available with `JARVIS_PHONON_THREADS`.
 
-All FRIDAY-owned Piper assets and generated audio remain in repository-local directories such as `lib/piper/`, `models/piper/`, and `cache/piper/`. Existing Piper asset migration copies rather than moves source files and does not replace Termux shared ONNX Runtime libraries. Sherpa model downloads and Python dependencies are installed only if you choose the Sherpa voice, rather than being downloaded during every core installation. Do not commit model files or private runtime libraries.
+All JARVIS-owned Piper assets and generated audio remain in repository-local directories such as `lib/piper/`, `models/piper/`, and `cache/piper/`. Existing Piper asset migration copies rather than moves source files and does not replace Termux shared ONNX Runtime libraries. Sherpa model downloads and Python dependencies are installed only if you choose the Sherpa voice, rather than being downloaded during every core installation. Do not commit model files or private runtime libraries.
 
 Long answers are processed at sentence boundaries, preserving commas and phrase prosody. Local Piper, Sherpa and Phonon synthesize the next sentence while the current sentence plays. A new response interrupts playback and discards queued chunks. The provider and voice preferences are stored in the git-ignored `.env` file.
 
-The acoustic wake phrase is **“Hey Jarvis”**. After the first recognized command, voice input enters continuous-conversation mode: follow-up speech is captured without another wake phrase, and FRIDAY plays one pre-rendered quiet sign-off after 20 seconds of inactivity, then immediately returns to wake-word standby. Say **“Goodbye Jarvis”** to end the conversation immediately. Configure the idle window with `JARVIS_CONVERSATION_TIMEOUT` (seconds; minimum 5). FRIDAY's own TTS playback keeps the conversation active and is muted from input capture. The detector consumes 16 kHz mono signed 16-bit PCM frames; Whistle transcribes each utterance after a pause. Run these checks from `~/jarvis`:
+The acoustic wake phrase is **“Hey Jarvis”**. After the first recognized command, voice input enters continuous-conversation mode: follow-up speech is captured without another wake phrase, and JARVIS plays one pre-rendered quiet sign-off after 20 seconds of inactivity, then immediately returns to wake-word standby. Say **“Goodbye Jarvis”** to end the conversation immediately. Configure the idle window with `JARVIS_CONVERSATION_TIMEOUT` (seconds; minimum 5). JARVIS's own TTS playback keeps the conversation active and is muted from input capture. The detector consumes 16 kHz mono signed 16-bit PCM frames; Whistle transcribes each utterance after a pause. Run these checks from `~/jarvis`:
 
 ```bash
 python scripts/test_voice.py imports
@@ -412,7 +412,7 @@ rag
 nohup python knowledge_hub/app.py > /dev/null 2>&1 &
 ```
 
-Open [http://127.0.0.1:8766](http://127.0.0.1:8766) on the same Android device. The upload form accepts an optional display filename; the original file extension is preserved, and re-uploading identical content updates its display name. Text-search indexing is available for `.txt`, `.pdf`, and `.docx`; common images are retained and OCR is attempted through Tesseract if available. Other retained assets include GIFs, common image/video/audio formats, archives (ZIP/TAR/GZ/7Z/RAR), structured/text files (CSV/JSON/XML/YAML/Markdown/logs/source code), and common office/e-book formats (DOC/XLS/PPTX/ODT/ODS/EPUB). Non-text assets are discoverable by filename and can be attached by the WhatsApp worker when a contact clearly asks for a matching item and that contact is allowed by `JARVIS_WA_FILE_CONTACTS`. GIFs are converted to WhatsApp-compatible animated MP4s when `ffmpeg` is available; otherwise the original GIF is sent as a document. Video and audio assets use the bridge's native media send path. Uploads are limited to 25 MiB. This is the local Knowledge Hub interface; its document search is separate from ordinary FRIDAY chat unless you explicitly use the relevant integration.
+Open [http://127.0.0.1:8766](http://127.0.0.1:8766) on the same Android device. The upload form accepts an optional display filename; the original file extension is preserved, and re-uploading identical content updates its display name. Text-search indexing is available for `.txt`, `.pdf`, and `.docx`; common images are retained and OCR is attempted through Tesseract if available. Other retained assets include GIFs, common image/video/audio formats, archives (ZIP/TAR/GZ/7Z/RAR), structured/text files (CSV/JSON/XML/YAML/Markdown/logs/source code), and common office/e-book formats (DOC/XLS/PPTX/ODT/ODS/EPUB). Non-text assets are discoverable by filename and can be attached by the WhatsApp worker when a contact clearly asks for a matching item and that contact is allowed by `JARVIS_WA_FILE_CONTACTS`. GIFs are converted to WhatsApp-compatible animated MP4s when `ffmpeg` is available; otherwise the original GIF is sent as a document. Video and audio assets use the bridge's native media send path. Uploads are limited to 25 MiB. This is the local Knowledge Hub interface; its document search is separate from ordinary JARVIS chat unless you explicitly use the relevant integration.
 
 ## Shell aliases
 
@@ -443,11 +443,11 @@ These services bind to loopback and are intended for use **on the Android device
 | Knowledge Hub | [http://127.0.0.1:8766](http://127.0.0.1:8766) | Local document upload/search UI |
 | WhatsApp bridge | [http://127.0.0.1:23841/status](http://127.0.0.1:23841/status) | JSON connection status for the linked WhatsApp session |
 | OmniRoute | [http://127.0.0.1:20128](http://127.0.0.1:20128) | Local API base; not a web dashboard |
-| FRIDAY HTTP bridge (optional) | [http://127.0.0.1:21339/health](http://127.0.0.1:21339/health) | Health endpoint for the optional HTTP API |
+| JARVIS HTTP bridge (optional) | [http://127.0.0.1:21339/health](http://127.0.0.1:21339/health) | Health endpoint for the optional HTTP API |
 
 You can use `localhost` in place of `127.0.0.1` for these URLs.
 
-### Optional FRIDAY HTTP API
+### Optional JARVIS HTTP API
 
 Start the API in a separate Termux session:
 
@@ -461,11 +461,11 @@ It listens on `127.0.0.1:21339`. `GET /health` reports service health. API reque
 {"command": "show battery status"}
 ```
 
-The `/screen` routes accept screen-layout data for integrations. Do not expose this bridge to a public interface or share the token: it can trigger actions through FRIDAY.
+The `/screen` routes accept screen-layout data for integrations. Do not expose this bridge to a public interface or share the token: it can trigger actions through JARVIS.
 
 ## AI provider services
 
-- `omni` starts the OmniRoute daemon, which prints its API base URL (`http://127.0.0.1:20128`). FRIDAY provider configuration uses `OMNIROUTE_BASE_URL` and `OMNIROUTE_API_KEY`.
+- `omni` starts the OmniRoute daemon, which prints its API base URL (`http://127.0.0.1:20128`). JARVIS provider configuration uses `OMNIROUTE_BASE_URL` and `OMNIROUTE_API_KEY`.
 - Groq handles fast responses and the primary tool loop. OmniRoute handles complex reasoning, shell planning, and autonomous task planning. Both must be configured for the full routing architecture. If OmniRoute fails to start, check `omniroute.log` and verify the local endpoint before relying on complex tasks.
 
 ## Project architecture and source map
@@ -560,7 +560,7 @@ Useful checks:
 
 ## Mission memory and diagnostics
 
-FRIDAY includes local mission history analysis alongside its task executor and Skill Forge. It inspects saved task JSON records without making an AI/API request.
+JARVIS includes local mission history analysis alongside its task executor and Skill Forge. It inspects saved task JSON records without making an AI/API request.
 
 ```text
 /agent insights
@@ -592,13 +592,13 @@ Saving a skill requires a completed task. Running one creates a fresh task and u
 
 ## Message personality and multi-skill installation
 
-Configure the wording FRIDAY uses for WhatsApp drafts and automatic replies:
+Configure the wording JARVIS uses for WhatsApp drafts and automatic replies:
 
 ```bash
 friday-setup message_style
 ```
 
-Choose **mirror**, **casual**, **Gen Z**, **friendly**, or **formal**; set a preferred language such as English or Hinglish; and optionally give examples of your normal phrasing (for example, `damnnn, gng`). These preferences are stored in the local `.env` file. The style is a default, not a blind rule: when you explicitly request professional wording or the context calls for a teacher/employer/official message, serious matter, apology, or formal request, FRIDAY switches to respectful formal language. It should not force slang into every message. The same policy is used by outbound WhatsApp drafting and the direct-message auto-reply worker.
+Choose **mirror**, **casual**, **Gen Z**, **friendly**, or **formal**; set a preferred language such as English or Hinglish; and optionally give examples of your normal phrasing (for example, `damnnn, gng`). These preferences are stored in the local `.env` file. The style is a default, not a blind rule: when you explicitly request professional wording or the context calls for a teacher/employer/official message, serious matter, apology, or formal request, JARVIS switches to respectful formal language. It should not force slang into every message. The same policy is used by outbound WhatsApp drafting and the direct-message auto-reply worker.
 
 Install multiple Agent Skills from a GitHub repository or a folder containing multiple `SKILL.md` files:
 
@@ -613,12 +613,12 @@ The installer discovers all `SKILL.md` files in the selected repository/folder, 
 
 ## Live Android Screen Cast
 
-FRIDAY now includes a live-stream receiver and an Android companion app source project in [`android-screen-cast/`](android-screen-cast/README.md). The companion uses Android's visible MediaProjection consent flow to stream continuous frames into Termux over localhost, and an optional Accessibility Service provides UI actions. FRIDAY keeps frames in RAM and analyzes the latest frame on request through the configured OmniRoute vision-capable model to avoid sending a model request for every video frame. See the companion README for build, permission, HTTP API, and device-test instructions.
+JARVIS now includes a live-stream receiver and an Android companion app source project in [`android-screen-cast/`](android-screen-cast/README.md). The companion uses Android's visible MediaProjection consent flow to stream continuous frames into Termux over localhost, and an optional Accessibility Service provides UI actions. JARVIS keeps frames in RAM and analyzes the latest frame on request through the configured OmniRoute vision-capable model to avoid sending a model request for every video frame. See the companion README for build, permission, HTTP API, and device-test instructions.
 
 
 ## Automatic live updates
 
-FRIDAY checks `origin/main` for new commits every 10 seconds by default while its CLI, Float mode, or full-screen UI is running. The watcher only fetches Git metadata in the background. When an update is available, FRIDAY waits until the current response/speech task is idle, checks that local tracked files are unchanged and that no untracked file would be overwritten, then fast-forwards `main` and syntax-checks changed Python files. A successful update triggers a controlled process re-exec so Python imports and services load the new code; the conversation UI may briefly reconnect.
+JARVIS checks `origin/main` for new commits every 10 seconds by default while its CLI, Float mode, or full-screen UI is running. The watcher only fetches Git metadata in the background. When an update is available, JARVIS waits until the current response/speech task is idle, checks that local tracked files are unchanged and that no untracked file would be overwritten, then fast-forwards `main` and syntax-checks changed Python files. A successful update triggers a controlled process re-exec so Python imports and services load the new code; the conversation UI may briefly reconnect.
 
 This is automatic live updating, not unsafe in-place replacement of Python modules while they are executing. Updates are applied from `main` only, so feature branches and unmerged pull requests are never installed. Local edits, divergent commits, or conflicting untracked files defer the update rather than being overwritten. Update activity is logged to `data/auto_update.log`.
 
@@ -629,7 +629,7 @@ Configuration:
 
 ## Unified digital context and connected services
 
-FRIDAY now has a shared local event index, an owner-confirmed identity graph, and a central outbound-action policy. Service adapters can ingest events into SQLite while retaining service/thread boundaries; identity links are never guessed from matching names or phone numbers. Outbound actions fail closed unless explicitly requested or covered by a scoped low-risk opt-in. Sensitive or irreversible actions require owner approval.
+JARVIS now has a shared local event index, an owner-confirmed identity graph, and a central outbound-action policy. Service adapters can ingest events into SQLite while retaining service/thread boundaries; identity links are never guessed from matching names or phone numbers. Outbound actions fail closed unless explicitly requested or covered by a scoped low-risk opt-in. Sensitive or irreversible actions require owner approval.
 
 The first live event adapter is WhatsApp. The existing social connector continues to support the provider-approved feed and publishing operations documented by `social_accounts`; it does not imply Instagram personal-DM access. Instagram messaging requires an eligible Meta account, approved app permissions and a configured webhook/adapter before it can be enabled. Background sync and additional adapters must be configured per provider and are not silently activated by this foundation.
 
