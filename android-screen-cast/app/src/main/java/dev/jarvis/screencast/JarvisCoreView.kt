@@ -258,8 +258,6 @@ class JarvisCoreView(context: Context) : View(context) {
         }
     }
 
-    }
-
     companion object {
         private const val FIELD_SHADER = """
             uniform float2 resolution;
