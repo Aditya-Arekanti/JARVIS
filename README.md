@@ -17,7 +17,7 @@ Use **Termux on Android**. Install [Termux](https://f-droid.org/packages/com.ter
 ```bash
 pkg update
 pkg install -y git
-git clone https://github.com/Aditya-Arekanti/F.R.I.D.A.Y.git ~/jarvis
+git clone https://github.com/Aditya-Arekanti/JARVIS.git ~/jarvis
 cd ~/jarvis
 bash install.sh
 ```
@@ -210,7 +210,7 @@ Star the Aditya-Arekanti/F.R.I.D.A.Y repository on GitHub.
 
 The feed reviewer creates a finite digest, deduplicates items, ranks them against a topic, filters Reddit mature posts, and preserves source links. It does not automatically like, vote, comment, follow, repost, or publish. Explicitly requested actions are supported only where the platform API and granted scopes permit them.
 
-Configure tokens in the private `.env` file; see [social/README.md](social/README.md) for variables, supported actions, and setup limitations. This initial release reads pre-authorized tokens; it does not yet include an in-app OAuth login/refresh wizard. A configured token is not proof of valid permissions.
+Configure tokens in the private `.env` file; see [social/README.md](social/README.md) for variables, supported actions, and setup limitations. This release includes Android companion Connect actions for Google, GitHub, Reddit, YouTube, Meta, and LinkedIn. The buttons start the existing Authorization Code + PKCE flow and open the provider's official consent page; the loopback callback and token exchange run in Termux. Refresh and disconnect remain available through the CLI. A configured token is not proof of valid permissions.
 
 #### Native app connections
 
@@ -219,13 +219,14 @@ The new native connectors use official provider APIs, OAuth authorization, local
 The native connector foundation includes:
 - `integrations/oauth.py`: OAuth 2.0 Authorization Code + PKCE, one-time state validation, refresh-token support, and restrictive local token-file permissions.
 - `integrations/__main__.py`: local loopback OAuth callback and account-management CLI.
+- `integrations/mobile.py`: background OAuth launcher used by the Android Connect buttons; only provider names and safe status cross the local bridge.
 - `integrations/providers.py` and `integrations/connectors.py`: host-pinned API clients and bounded Gmail, GitHub, Reddit, YouTube, Meta Pages, and LinkedIn profile operations.
 - `integrations/tools.py`: read-only provider tools registered in the Groq tool loop when extensions are enabled.
 - `integrations/webhooks.py` and `integrations/webhook_server.py`: HMAC signature/replay verification and loopback GitHub/Meta webhook receiver routes.
 - `integrations/background.py`: durable SQLite queue with retry/backoff and persisted status.
 - `integrations/worker.py`: detached periodic read-only sync for connected providers into the local service-partitioned context store; controlled by JARVIS_NATIVE_INTEGRATIONS_WORKER and JARVIS_INTEGRATION_SYNC_INTERVAL.
 
-Configure provider developer-app credentials in the private `.env`, register the callback URI `http://127.0.0.1:8767/callback` with the provider, then run `python -m integrations list` and `python -m integrations connect github` (replace `github` with `google`, `reddit`, `youtube`, `meta`, or `linkedin`). Use `python -m integrations refresh PROVIDER` and `python -m integrations disconnect PROVIDER` for token maintenance. Google and YouTube require separate OAuth app configuration in this initial registry. Some providers require app review, special account types, or permission approval; the default scopes are deliberately conservative.
+Configure provider developer-app credentials in the private `.env`, register the callback URI `http://127.0.0.1:8767/callback` with the provider, then use a provider's **CONNECT** button in the Android companion or run `python -m integrations connect github` from Termux. Replace `github` with `google`, `reddit`, `youtube`, `meta`, or `linkedin` as needed. Use `python -m integrations refresh PROVIDER` and `python -m integrations disconnect PROVIDER` for token maintenance. The Android buttons require the matching client ID (and client secret where required) in the private `.env`; they do not create developer apps or bypass provider review. Google and YouTube require separate OAuth app configuration in this initial registry. Some providers require app review, special account types, or permission approval; the default scopes are deliberately conservative.
 
 This is not a universal full-access integration. The webhook receiver binds to loopback port 8768 and supports signed GitHub/Meta events plus Meta's verification challenge. Remote provider callbacks require a trusted HTTPS reverse proxy/tunnel, provider-side webhook configuration, and secrets in the private .env; it does not create public ingress or register subscriptions automatically. The detached worker performs periodic read-only sync for connected providers, but it is not an Android system service and Android may stop it under battery/lifecycle constraints; check data/native_integrations_worker.log and the PID file when troubleshooting. The OAuth token file is permission-restricted, not encrypted with Android Keystore. Unsupported API capabilities remain unavailable rather than using screen interaction.
 
