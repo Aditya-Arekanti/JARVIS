@@ -1,2 +1,2 @@
-# F.R.I.D.A.Y
+# JARVIS
 Personal AI android assistant 
