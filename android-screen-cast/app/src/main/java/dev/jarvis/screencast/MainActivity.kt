@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.HorizontalScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
@@ -94,7 +95,7 @@ class MainActivity : Activity() {
         subtitle.letterSpacing = 0.12f
         root.addView(subtitle)
 
-        val navigation = ScrollView(this).apply {
+        val navigation = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             isVerticalScrollBarEnabled = false
         }
