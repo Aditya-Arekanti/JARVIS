@@ -35,6 +35,8 @@ class JarvisCoreView(context: Context) : View(context) {
     private var statusText = "AWAITING COMMAND"
     private val density = resources.displayMetrics.density
 
+    init { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+
     private val ticker = object : Runnable {
         override fun run() {
             phase = (phase + speed()) % 100000f
@@ -206,7 +208,7 @@ class JarvisCoreView(context: Context) : View(context) {
                 baseW * (0.78f + (i % 3) * 0.12f),
                 baseH * (0.58f + (i % 4) * 0.16f),
                 t + i * 37f, i, p.first, p.second,
-                (if (i % 2 == 0) 42 else 27) * energy.toInt().coerceAtLeast(1), 13f + (i % 3) * 4f
+                ((if (i % 2 == 0) 42f else 27f) * energy).toInt(), 13f + (i % 3) * 4f
             )
         }
 
