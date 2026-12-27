@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-<uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <application android:allowBackup="false" android:label="FRIDAY Device Companion"
+    <application android:allowBackup="false" android:label="JARVIS Device Companion"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -16,7 +16,7 @@
         <service android:name=".OwnerCallAudioService" android:exported="false"
             android:foregroundServiceType="microphone" />
         <receiver android:name=".OwnerCallAlarmReceiver" android:exported="false" />
-        <service android:name=".ControlAccessibilityService" android:label="FRIDAY Screen Control"
+        <service android:name=".ControlAccessibilityService" android:label="JARVIS Screen Control"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
