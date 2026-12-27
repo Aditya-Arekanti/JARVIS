@@ -37,7 +37,7 @@ class OwnerCallBridgeService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL,
-                    "FRIDAY local audio bridge",
+                    "JARVIS local audio bridge",
                     NotificationManager.IMPORTANCE_LOW
                 )
             )
@@ -52,7 +52,7 @@ class OwnerCallBridgeService : Service() {
         startForeground(
             FOREGROUND_ID,
             builder.setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-                .setContentTitle("FRIDAY audio bridge")
+                .setContentTitle("JARVIS audio bridge")
                 .setContentText("Local voice-session control is active")
                 .setOngoing(true)
                 .build()
@@ -69,7 +69,7 @@ class OwnerCallBridgeService : Service() {
             running = true
             workers.execute { listen() }
         } catch (error: Exception) {
-            android.util.Log.e("FRIDAY-BRIDGE", "Could not bind local control socket", error)
+            android.util.Log.e("JARVIS-BRIDGE", "Could not bind local control socket", error)
             stopSelf()
         }
     }
@@ -86,7 +86,7 @@ class OwnerCallBridgeService : Service() {
             }
         } catch (error: Exception) {
             if (running) {
-                android.util.Log.e("FRIDAY-BRIDGE", "Local control socket stopped", error)
+                android.util.Log.e("JARVIS-BRIDGE", "Local control socket stopped", error)
             }
         }
     }
@@ -102,8 +102,8 @@ class OwnerCallBridgeService : Service() {
             val response = when (request.optString("action")) {
                 // Keep the Python API compatible, but deliver a real notification.
                 "call" -> {
-                    val message = request.optString("message", "FRIDAY has an update.")
-                    OwnerAlertNotifications.show(this, message, "FRIDAY alert")
+                    val message = request.optString("message", "JARVIS has an update.")
+                    OwnerAlertNotifications.show(this, message, "JARVIS alert")
                     JSONObject().put("ok", true).put("accepted", true)
                 }
                 "schedule_wakeup" -> scheduleWakeup(request)
@@ -143,7 +143,7 @@ class OwnerCallBridgeService : Service() {
         }
 
         val id = request.optString("event_id", "friday-wakeup")
-        val message = request.optString("message", "Your scheduled FRIDAY reminder.")
+        val message = request.optString("message", "Your scheduled JARVIS reminder.")
         val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         return try {
