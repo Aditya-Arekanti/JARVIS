@@ -494,6 +494,25 @@ The repository is organized as a Python application with optional Android/Termux
 | `knowledge_hub/` | Local Flask document library with SQLite full-text search, supported document extraction, and an upload/search page. |
 | `jarvis_http_bridge.py` | Optional token-protected localhost HTTP bridge for chat and transient screen-state data. |
 | `android-screen-cast/` | Android JARVIS Command Center source: animated plasma core, direct voice bridge, screen capture/control, mission telemetry, command input, and OAuth connector actions. |
+
+#### Android companion source files
+
+All Android companion implementation files are under `android-screen-cast/app/src/main/java/dev/jarvis/screencast/`:
+
+| Source file | Responsibility |
+|---|---|
+| `MainActivity.kt` | Command-centre UI, section navigation, voice/screen controls, direct commands, connector actions, and live status. |
+| `JarvisCoreView.kt` | Animated organic plasma intelligence field and state-reactive visual feedback. |
+| `JarvisMissionManager.kt` | Local mission state, persistence, and interruption flag. |
+| `ControlAccessibilityService.kt` | User-enabled Android accessibility actions for screen control. |
+| `ScreenCastService.kt` | User-approved MediaProjection screen capture and local frame streaming. |
+| `OwnerCallAudioService.kt` | Direct two-way microphone/speaker audio session. |
+| `OwnerCallBridgeService.kt` | Foreground lifecycle for the local audio bridge. |
+| `OwnerAudioToken.kt` | Local owner-audio session authentication token handling. |
+| `OwnerAlertNotifications.kt` | Android notifications for owner-call and alert events. |
+| `OwnerCallAlarmReceiver.kt` | Receives scheduled owner-call alarm events. |
+
+The companion communicates with the Termux runtime over loopback only. Android screen capture and accessibility control require explicit Android user permission; neither is silently enabled.
 | `jarvis_bridge.py`, `jarvis_web.py`, `web/`, `web-ip.py` | Additional bridge/web entry points and web assets; these are separate from the default terminal workflow. |
 | `osint/` | Pluggable OSINT adapters, registry/team orchestration, and result formatting. Optional dependencies are listed separately. |
 | `workers/` | Worker registry and adapters for supported external/local coding or task workers, including OpenCode and OWL integration points. |
