@@ -15,6 +15,7 @@ from screen_cast.receiver import CONTROL_PORT, get_receiver
 from screen_cast.perception import analyze_latest_screen, handle_screen_request, get_screen_snapshot, is_screen_context_request, screen_result_status
 from automation.owner_contact import OwnerContactManager
 from integrations.providers import ProviderRegistry
+from integrations.mobile import start_connection, connection_status
 
 
 import os
@@ -146,9 +147,15 @@ class JarvisHandler(BaseHTTPRequestHandler):
         if self.path == "/integrations/status":
             # Expose connection metadata only. OAuth tokens and client secrets
             # are never returned to the Android companion.
+            providers = ProviderRegistry().list()
+            active = connection_status()
+            for provider in providers:
+                flow = active.get(provider["provider"], {})
+                provider["connection_state"] = flow.get("state", "")
+                provider["connection_error"] = flow.get("error", "")
             self._send_json(200, {
                 "ok": True,
-                "providers": ProviderRegistry().list(),
+                "providers": providers,
             })
             return
 
@@ -198,7 +205,7 @@ class JarvisHandler(BaseHTTPRequestHandler):
             self._send_json(401, {"ok": False, "error": "unauthorized"})
             return
 
-        if self.path not in ("/chat", "/screen", "/control", "/screen/analyze", "/owner/call", "/owner/wakeup", "/owner/wakeup/cancel"):
+        if self.path not in ("/chat", "/screen", "/control", "/screen/analyze", "/owner/call", "/owner/wakeup", "/owner/wakeup/cancel", "/integrations/connect"):
             self._send_json(404, {
                 "ok": False,
                 "error": "not found"
@@ -215,6 +222,15 @@ class JarvisHandler(BaseHTTPRequestHandler):
             body = json.loads(
                 raw.decode("utf-8")
             )
+
+            # ======================================================
+            # NATIVE PROVIDER OAUTH (PKCE callback remains in Termux)
+            # ======================================================
+            if self.path == "/integrations/connect":
+                provider = str(body.get("provider", "")).strip().lower()
+                result = start_connection(provider)
+                self._send_json(202, {"ok": True, **result})
+                return
 
             # ======================================================
             # LOCAL OWNER CALLING (no SIM or remote telephony provider)
