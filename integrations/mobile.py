@@ -19,12 +19,16 @@ def start_connection(provider):
     if key not in PROVIDERS:
         raise ValueError("Unsupported provider.")
 
-    # Validate credentials before reporting that a browser flow has started.
-    ProviderRegistry().oauth(key)
     with _LOCK:
         if _ACTIVE:
             raise RuntimeError("Another provider authorization is already in progress.")
         _ACTIVE = True
+        try:
+            # Validate credentials before reporting that a browser flow has started.
+            ProviderRegistry().oauth(key)
+        except Exception:
+            _ACTIVE = False
+            raise
         _STATE[key] = {"state": "connecting", "error": ""}
 
     def run():
