@@ -14,6 +14,7 @@ from memory import MemoryManager
 from screen_cast.receiver import CONTROL_PORT, get_receiver
 from screen_cast.perception import analyze_latest_screen, handle_screen_request, get_screen_snapshot, is_screen_context_request, screen_result_status
 from automation.owner_contact import OwnerContactManager
+from integrations.providers import ProviderRegistry
 
 
 import os
@@ -142,6 +143,15 @@ class JarvisHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             self._send_json(401, {"ok": False, "error": "unauthorized"})
             return
+        if self.path == "/integrations/status":
+            # Expose connection metadata only. OAuth tokens and client secrets
+            # are never returned to the Android companion.
+            self._send_json(200, {
+                "ok": True,
+                "providers": ProviderRegistry().list(),
+            })
+            return
+
         if self.path == "/owner/status":
             self._send_json(200, owner_contact.status())
             return
