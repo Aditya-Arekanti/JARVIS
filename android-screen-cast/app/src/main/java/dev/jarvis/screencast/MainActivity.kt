@@ -91,7 +91,7 @@ class MainActivity : Activity() {
             bottomMargin = dp(2)
         })
 
-        root.addView(sectionTitle("LIVE SYSTEMS"))
+        root.addView(sectionTitle("SYSTEM TELEMETRY"))
         val systems = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -106,12 +106,12 @@ class MainActivity : Activity() {
         missionValue = addStatus(systems, "ACTIVE MISSION", missionStatus())
         root.addView(systems, cardParams())
 
-        root.addView(sectionTitle("VOICE INTERFACE"))
+        root.addView(sectionTitle("VOICE // NEURAL INTERFACE"))
         root.addView(label("Start JARVIS in Termux, then connect this device. Your microphone and speaker connect directly to the local voice bridge.", muted, 13f))
         root.addView(actionButton("ESTABLISH VOICE LINK", true) { startVoiceSession() })
         root.addView(actionButton("DISCONNECT VOICE LINK", false) { stopVoiceSession() })
 
-        root.addView(sectionTitle("SCREEN AWARENESS"))
+        root.addView(sectionTitle("OPTICAL // SCREEN AWARENESS"))
         root.addView(label("Share your screen only when you approve the Android capture prompt. Screen control requires the JARVIS Accessibility service.", muted, 13f))
         root.addView(actionButton("ENABLE SCREEN CONTROL", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -126,13 +126,13 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Live screen stopped.", Toast.LENGTH_SHORT).show()
         })
 
-        root.addView(sectionTitle("MISSION CONTROL"))
+        root.addView(sectionTitle("MISSION // EXECUTION CONTROL"))
         root.addView(label("Mission states are read from the task session manager. JARVIS will report completion only after verification.", muted, 13f))
         root.addView(actionButton("OPEN ACCESSIBILITY SETTINGS", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
 
-        root.addView(label("JARVIS // ANDROID COMMAND INTERFACE", muted, 9f).apply {
+        root.addView(label("STARK-CLASS PERSONAL INTELLIGENCE // ANDROID", muted, 9f).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.12f
             setPadding(0, dp(24), 0, dp(6))
@@ -218,7 +218,7 @@ class MainActivity : Activity() {
     }
 
     private fun missionStatus(): String {
-        val snapshot = FridayTaskManager.snapshot(this)
+        val snapshot = JarvisMissionManager.snapshot(this)
         return if (snapshot.state.name == "IDLE") "NO ACTIVE MISSION" else snapshot.state.name
     }
 
