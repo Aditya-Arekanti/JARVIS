@@ -152,6 +152,14 @@ class JarvisHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if self.path == "/missions/status":
+            # Read-only snapshot from the existing autonomy supervisor.
+            self._send_json(200, {
+                "ok": True,
+                **dispatcher.autonomy.status(),
+            })
+            return
+
         if self.path == "/owner/status":
             self._send_json(200, owner_contact.status())
             return
