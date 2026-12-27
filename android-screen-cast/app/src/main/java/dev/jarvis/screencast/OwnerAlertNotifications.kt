@@ -9,16 +9,16 @@ import android.content.Intent
 import android.os.Build
 
 object OwnerAlertNotifications {
-    private const val CHANNEL = "friday_alerts"
+    private const val CHANNEL = "jarvis_alerts_v2"
 
-    fun show(context: Context, message: String, title: String = "FRIDAY") {
+    fun show(context: Context, message: String, title: String = "JARVIS") {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL,
-                    "FRIDAY alerts",
+                    "JARVIS alerts",
                     NotificationManager.IMPORTANCE_HIGH
                 )
             )
