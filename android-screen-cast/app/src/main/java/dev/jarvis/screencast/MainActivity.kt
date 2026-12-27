@@ -1,9 +1,13 @@
 package dev.jarvis.screencast
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -20,127 +25,227 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private val projectionRequest = 7021
     private val audioPermissionRequest = 7022
-
-    private lateinit var sessionStatus: TextView
     private val statusHandler = Handler(Looper.getMainLooper())
     private var pendingAudioStart: Runnable? = null
+    private lateinit var voiceValue: TextView
+    private lateinit var controlValue: TextView
+    private lateinit var castValue: TextView
+    private lateinit var missionValue: TextView
+    private lateinit var core: JarvisCoreView
 
-    private fun sessionState(): String =
-        getSharedPreferences("friday_voice_session", MODE_PRIVATE)
-            .getString("state", "IDLE") ?: "IDLE"
+    private val cyan = Color.rgb(76, 224, 255)
+    private val muted = Color.rgb(133, 166, 185)
+    private val panel = Color.rgb(10, 24, 39)
+
+    private fun prefs() = getSharedPreferences("friday_voice_session", MODE_PRIVATE)
+    private fun sessionState(): String = prefs().getString("state", "IDLE") ?: "IDLE"
 
     private fun writeSessionState(state: String, detail: String) {
-        getSharedPreferences("friday_voice_session", MODE_PRIVATE)
-            .edit()
-            .putString("state", state)
-            .putString("detail", detail)
-            .putLong("updated_at", System.currentTimeMillis())
-            .apply()
-    }
-
-    private fun refreshSessionStatus() {
-        val prefs = getSharedPreferences("friday_voice_session", MODE_PRIVATE)
-        val state = prefs.getString("state", "IDLE") ?: "IDLE"
-        val detail = prefs.getString(
-            "detail",
-            "Start the FRIDAY process in Termux, then start a voice session."
-        ) ?: ""
-
-        sessionStatus.text = "Voice session: $state\n$detail"
-    }
-
-    private val statusPoll = object : Runnable {
-        override fun run() {
-            refreshSessionStatus()
-            if (sessionState() == "CONNECTING" ||
-                sessionState() == "CONNECTED") {
-                statusHandler.postDelayed(this, 1000L)
-            }
-        }
+        prefs().edit().putString("state", state).putString("detail", detail)
+            .putLong("updated_at", System.currentTimeMillis()).apply()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(3, 9, 18)
+        window.navigationBarColor = Color.rgb(3, 9, 18)
+        if (Build.VERSION.SDK_INT >= 23) {
+            window.decorView.systemUiVisibility = 0
+        }
 
-        val layout = LinearLayout(this).apply {
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.rgb(3, 9, 18))
+            clipToPadding = false
+            setPadding(dp(18), dp(12), dp(18), dp(28))
+        }
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.TOP
-            setPadding(32, 32, 32, 32)
+            gravity = Gravity.CENTER_HORIZONTAL
         }
 
-        val heading = TextView(this).apply {
-            text = "F.R.I.D.A.Y.\nAndroid Companion"
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brand = TextView(this).apply {
+            text = "J.A.R.V.I.S."
             textSize = 25f
-            setPadding(0, 0, 0, 18)
+            letterSpacing = 0.16f
+            setTextColor(cyan)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
-        layout.addView(heading)
+        top.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
+        top.addView(label("SYSTEM ONLINE", cyan, 10f))
+        root.addView(top)
 
-        val description = TextView(this).apply {
-            text = "Direct on-device voice assistant.\n\n" +
-                "Start FRIDAY in Termux first. Then start a voice session here. " +
-                "FRIDAY uses your microphone and speaker directly. " +
-                "No fake phone number, SIM selection, or Phone app is needed.\n\n" +
-                "Audio bridge: 127.0.0.1:21344\n" +
-                "Local control: 127.0.0.1:21345"
-            textSize = 16f
-            setPadding(0, 0, 0, 20)
+        val subtitle = label("JUST A RATHER VERY INTELLIGENT SYSTEM", muted, 9f)
+        subtitle.letterSpacing = 0.12f
+        root.addView(subtitle)
+
+        core = JarvisCoreView(this).apply {
+            setState("IDLE")
+            contentDescription = "Animated JARVIS intelligence core"
         }
-        layout.addView(description)
-
-        sessionStatus = TextView(this).apply {
-            textSize = 17f
-            setPadding(0, 12, 0, 22)
-        }
-        layout.addView(sessionStatus)
-
-        layout.addView(button("START FRIDAY VOICE SESSION") {
-            startVoiceSession()
+        root.addView(core, LinearLayout.LayoutParams(-1, dp(246)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(2)
         })
 
-        layout.addView(button("END FRIDAY VOICE SESSION") {
-            stopVoiceSession()
+        root.addView(sectionTitle("LIVE SYSTEMS"))
+        val systems = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        voiceValue = addStatus(systems, "VOICE LINK", "STANDBY")
+        controlValue = addStatus(systems, "SCREEN CONTROL", accessibilityStatus())
+        castValue = addStatus(systems, "LIVE SCREEN", castStatus())
+        missionValue = addStatus(systems, "ACTIVE MISSION", missionStatus())
+        root.addView(systems, cardParams())
+
+        root.addView(sectionTitle("VOICE INTERFACE"))
+        root.addView(label("Start JARVIS in Termux, then connect this device. Your microphone and speaker connect directly to the local voice bridge.", muted, 13f))
+        root.addView(actionButton("ESTABLISH VOICE LINK", true) { startVoiceSession() })
+        root.addView(actionButton("DISCONNECT VOICE LINK", false) { stopVoiceSession() })
+
+        root.addView(sectionTitle("SCREEN AWARENESS"))
+        root.addView(label("Share your screen only when you approve the Android capture prompt. Screen control requires the JARVIS Accessibility service.", muted, 13f))
+        root.addView(actionButton("ENABLE SCREEN CONTROL", false) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        root.addView(actionButton("START LIVE SCREEN", true) {
+            val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            startActivityForResult(manager.createScreenCaptureIntent(), projectionRequest)
+        })
+        root.addView(actionButton("STOP LIVE SCREEN", false) {
+            stopService(Intent(this, ScreenCastService::class.java))
+            refreshDashboard()
+            Toast.makeText(this, "Live screen stopped.", Toast.LENGTH_SHORT).show()
         })
 
-        layout.addView(button("ENABLE SCREEN CONTROL") {
+        root.addView(sectionTitle("MISSION CONTROL"))
+        root.addView(label("Mission states are read from the task session manager. JARVIS will report completion only after verification.", muted, 13f))
+        root.addView(actionButton("OPEN ACCESSIBILITY SETTINGS", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
 
-        layout.addView(button("START LIVE CAST") {
-            val manager = getSystemService(
-                Context.MEDIA_PROJECTION_SERVICE
-            ) as MediaProjectionManager
-
-            startActivityForResult(
-                manager.createScreenCaptureIntent(),
-                projectionRequest
-            )
+        root.addView(label("JARVIS // ANDROID COMMAND INTERFACE", muted, 9f).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = 0.12f
+            setPadding(0, dp(24), 0, dp(6))
         })
 
-        layout.addView(button("STOP LIVE CAST") {
-            stopService(Intent(this, ScreenCastService::class.java))
-            Toast.makeText(this, "Live cast stopped.", Toast.LENGTH_SHORT).show()
-        })
-
-        val scroll = ScrollView(this)
-        scroll.addView(layout)
+        scroll.addView(root)
         setContentView(scroll)
-
-        refreshSessionStatus()
+        refreshDashboard()
     }
 
-    private fun button(label: String, action: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            setOnClickListener { action() }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun label(textValue: String, color: Int, size: Float) = TextView(this).apply {
+        text = textValue
+        textSize = size
+        setTextColor(color)
+        setPadding(0, dp(3), 0, dp(3))
+    }
+
+    private fun sectionTitle(value: String) = TextView(this).apply {
+        text = value
+        textSize = 11f
+        letterSpacing = 0.18f
+        setTextColor(cyan)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setPadding(0, dp(22), 0, dp(9))
+    }
+
+    private fun cardParams() = LinearLayout.LayoutParams(-1, -2).apply {
+        topMargin = dp(6)
+    }
+
+    private fun addStatus(parent: LinearLayout, name: String, initial: String): TextView {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(9), dp(13), dp(9))
         }
+        row.addView(label(name, muted, 11f), LinearLayout.LayoutParams(0, -2, 1f))
+        val value = label(initial, cyan, 11f).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.END
+        }
+        row.addView(value)
+        parent.addView(row)
+        return value
+    }
+
+    private fun actionButton(title: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
+        text = title
+        textSize = 11f
+        letterSpacing = 0.08f
+        isAllCaps = false
+        setTextColor(if (primary) Color.rgb(3, 15, 25) else cyan)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(if (primary) cyan else panel)
+            if (!primary) setStroke(dp(1), Color.rgb(35, 106, 137))
+        }
+        minHeight = dp(48)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(8)
+        }
+    }
+
+    private fun accessibilityStatus(): String {
+        val expected = "$packageName/.ControlAccessibilityService"
+        val enabled = Settings.Secure.getString(
+            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ).orEmpty()
+        return if (enabled.split(':').any { it.equals(expected, true) }) "ENABLED" else "DISABLED"
+    }
+
+    @Suppress("DEPRECATION")
+    private fun castStatus(): String {
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val running = manager.getRunningServices(Int.MAX_VALUE).any {
+            it.service.className == ScreenCastService::class.java.name
+        }
+        return if (running) "STREAMING" else "STANDBY"
+    }
+
+    private fun missionStatus(): String {
+        val snapshot = FridayTaskManager.snapshot(this)
+        return if (snapshot.state.name == "IDLE") "NO ACTIVE MISSION" else snapshot.state.name
+    }
+
+    private fun refreshDashboard() {
+        val state = sessionState()
+        val detail = prefs().getString("detail", "") ?: ""
+        voiceValue.text = when (state) {
+            "CONNECTED" -> "CONNECTED"
+            "CONNECTING" -> "CONNECTING"
+            "FAILED" -> "LINK ERROR"
+            "STOPPED" -> "DISCONNECTED"
+            else -> "STANDBY"
+        }
+        controlValue.text = accessibilityStatus()
+        castValue.text = castStatus()
+        missionValue.text = missionStatus()
+        core.setState(when (state) {
+            "CONNECTED" -> "LISTENING"
+            "CONNECTING" -> "THINKING"
+            "FAILED" -> "ALERT"
+            else -> if (castValue.text == "STREAMING") "ACTIVE" else "IDLE"
+        })
+        if (detail.isNotBlank()) core.setStatusText(detail)
+        statusHandler.removeCallbacks(refreshLoop)
+        statusHandler.postDelayed(refreshLoop, 1000L)
+    }
+
+    private val refreshLoop = object : Runnable {
+        override fun run() { refreshDashboard() }
+    }
 
     private fun startVoiceSession() {
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                arrayOf(android.Manifest.permission.RECORD_AUDIO),
-                audioPermissionRequest
-            )
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), audioPermissionRequest)
             return
         }
         startVoiceSessionServices()
@@ -148,75 +253,46 @@ class MainActivity : Activity() {
 
     private fun startVoiceSessionServices() {
         try {
-            writeSessionState("CONNECTING", "Starting FRIDAY local services...")
-            refreshSessionStatus()
-
+            writeSessionState("CONNECTING", "Starting JARVIS local voice services...")
             val bridge = Intent(this, OwnerCallBridgeService::class.java).apply {
                 action = OwnerCallBridgeService.ACTION_START
             }
-
-            if (Build.VERSION.SDK_INT >= 26) {
-                startForegroundService(bridge)
-            } else {
-                startService(bridge)
-            }
-
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(bridge) else startService(bridge)
             pendingAudioStart?.let { statusHandler.removeCallbacks(it) }
-
             val task = Runnable {
                 try {
-                    OwnerCallAudioService.start(
-                        this,
-                        "Hello, Captain. FRIDAY is online. How can I help?"
-                    )
-                    writeSessionState(
-                        "CONNECTING",
-                        "Connecting to the Termux FRIDAY audio bridge..."
-                    )
-                    refreshSessionStatus()
-                    statusHandler.removeCallbacks(statusPoll)
-                    statusHandler.post(statusPoll)
+                    OwnerCallAudioService.start(this, "Hello, Captain. JARVIS is online. How may I assist?")
+                    writeSessionState("CONNECTING", "Connecting to the local JARVIS audio bridge...")
                 } catch (error: Exception) {
-                    writeSessionState(
-                        "FAILED",
-                        "Could not start voice session: ${error.javaClass.simpleName}"
-                    )
-                    refreshSessionStatus()
+                    writeSessionState("FAILED", "Voice link failed: ${error.javaClass.simpleName}")
                 }
+                refreshDashboard()
             }
-
             pendingAudioStart = task
             statusHandler.postDelayed(task, 1000L)
-
+            refreshDashboard()
         } catch (error: Exception) {
-            writeSessionState(
-                "FAILED",
-                "Could not start FRIDAY services: ${error.javaClass.simpleName}"
-            )
-            refreshSessionStatus()
+            writeSessionState("FAILED", "Could not start JARVIS: ${error.javaClass.simpleName}")
+            refreshDashboard()
         }
     }
 
     private fun stopVoiceSession() {
         pendingAudioStart?.let { statusHandler.removeCallbacks(it) }
         pendingAudioStart = null
-        statusHandler.removeCallbacks(statusPoll)
-
         stopService(Intent(this, OwnerCallAudioService::class.java))
         stopService(Intent(this, OwnerCallBridgeService::class.java))
-
-        writeSessionState("STOPPED", "Voice session stopped.")
-        refreshSessionStatus()
+        writeSessionState("STOPPED", "Voice link disconnected.")
+        refreshDashboard()
     }
 
     override fun onResume() {
         super.onResume()
-        statusHandler.removeCallbacks(statusPoll)
-        statusHandler.post(statusPoll)
+        refreshDashboard()
     }
 
     override fun onPause() {
-        statusHandler.removeCallbacks(statusPoll)
+        statusHandler.removeCallbacks(refreshLoop)
         super.onPause()
     }
 
@@ -225,62 +301,33 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
         if (requestCode == audioPermissionRequest) {
-            if (grantResults.isNotEmpty() &&
-                grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startVoiceSessionServices()
             } else {
-                writeSessionState(
-                    "FAILED",
-                    "Microphone permission is required for voice conversations."
-                )
-                refreshSessionStatus()
+                writeSessionState("FAILED", "Microphone permission is required for voice conversations.")
+                refreshDashboard()
             }
         }
     }
 
     @Deprecated("Activity result API retained for Android 10 compatibility")
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-
         if (requestCode != projectionRequest) return
-
         if (resultCode != RESULT_OK || data == null) {
-            Toast.makeText(
-                this,
-                "Screen-capture permission was not granted.",
-                Toast.LENGTH_SHORT
-            ).show()
+            Toast.makeText(this, "Screen capture permission was not granted.", Toast.LENGTH_SHORT).show()
             return
         }
-
         val service = Intent(this, ScreenCastService::class.java).apply {
             action = ScreenCastService.ACTION_START
             putExtra(ScreenCastService.EXTRA_RESULT_CODE, resultCode)
             putExtra(ScreenCastService.EXTRA_RESULT_DATA, data)
         }
-
-        if (Build.VERSION.SDK_INT >= 26) {
-            startForegroundService(service)
-        } else {
-            startService(service)
-        }
-
-        Toast.makeText(
-            this,
-            "Live cast starting.",
-            Toast.LENGTH_SHORT
-        ).show()
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+        Toast.makeText(this, "JARVIS live screen starting.", Toast.LENGTH_SHORT).show()
+        statusHandler.postDelayed(refreshLoop, 500L)
     }
 }
