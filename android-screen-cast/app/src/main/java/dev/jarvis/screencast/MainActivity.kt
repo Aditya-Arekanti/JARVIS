@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -37,6 +38,8 @@ class MainActivity : Activity() {
     private lateinit var missionValue: TextView
     private lateinit var missionDetail: TextView
     private lateinit var integrationValue: TextView
+    private lateinit var commandInput: EditText
+    private lateinit var commandOutput: TextView
     private lateinit var core: JarvisCoreView
     private val integrationExecutor = Executors.newSingleThreadExecutor()
 
@@ -134,6 +137,34 @@ class MainActivity : Activity() {
         root.addView(integrations, cardParams())
         root.addView(actionButton("REFRESH CONNECTION STATUS", false) { refreshIntegrations() })
         root.addView(label("Google / Gmail • GitHub • Reddit • YouTube • Meta • LinkedIn. Account access is granted separately through each provider's OAuth consent. Tokens remain in Termux; this screen receives status only.", muted, 10f))
+
+        root.addView(sectionTitle("MISSION CONTROL // DIRECT COMMAND"))
+        commandInput = EditText(this).apply {
+            hint = "Tell JARVIS what you want done..."
+            setHintTextColor(Color.rgb(103, 137, 157))
+            setTextColor(Color.rgb(225, 244, 252))
+            textSize = 14f
+            maxLines = 3
+            minLines = 1
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(panel)
+                setStroke(dp(1), Color.rgb(35, 106, 137))
+            }
+        }
+        root.addView(commandInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+        root.addView(actionButton("SEND COMMAND TO JARVIS", true) { submitCommand() })
+        commandOutput = label("Mission responses will appear here.", muted, 11f).apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(Color.rgb(6, 17, 29))
+            }
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        root.addView(commandOutput, cardParams())
+        root.addView(label("For multi-step work, ask JARVIS to create a plan first. Destructive or sensitive steps remain subject to approval.", muted, 10f))
 
         root.addView(sectionTitle("VOICE // NEURAL INTERFACE"))
         root.addView(label("Start JARVIS in Termux, then connect this device. Your microphone and speaker connect directly to the local voice bridge.", muted, 13f))
@@ -293,6 +324,42 @@ class MainActivity : Activity() {
 
     private val refreshLoop = object : Runnable {
         override fun run() { refreshDashboard() }
+    }
+
+    private fun submitCommand() {
+        val command = commandInput.text.toString().trim()
+        if (command.isBlank()) {
+            Toast.makeText(this, "Enter a command first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        commandOutput.text = "JARVIS IS PROCESSING YOUR COMMAND..."
+        integrationExecutor.execute {
+            val rendered = try {
+                val connection = (URL("http://127.0.0.1:21339/chat")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 2500
+                    readTimeout = 60000
+                    doOutput = true
+                    useCaches = false
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    val payload = JSONObject().put("command", command).toString()
+                    connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+                    val response = JSONObject(stream.bufferedReader().use { it.readText() })
+                    response.optString("response", response.optString("error", "JARVIS returned no response."))
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Exception) {
+                "Unable to reach JARVIS. Confirm that the Termux runtime and local HTTP bridge are running."
+            }
+            statusHandler.post {
+                if (::commandOutput.isInitialized) commandOutput.text = rendered
+            }
+        }
     }
 
     private fun refreshIntegrations() {
