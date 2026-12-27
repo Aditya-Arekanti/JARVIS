@@ -487,11 +487,13 @@ The repository is organized as a Python application with optional Android/Termux
 | `automation/` | Command dispatch, persistent background jobs, and timezone-aware scheduled automations. |
 | `search/` | Normalized multi-provider search, web-engine/community providers, Tor transport, and adaptive deep-research crawling. |
 | `messaging/` | Android contact lookup, Gmail IMAP/SMTP, WhatsApp orchestration, and WhatsApp-related helpers. |
+| `integrations/` | Native OAuth 2.0 + PKCE, local token storage, official provider API connectors, Android connect launcher, webhooks, and background sync. |
 | `whatsapp/` | Node.js Baileys bridge, package manifest, and local WhatsApp session integration. |
 | `monitoring/` | System telemetry, notifications, alerts, notification ingestion, and watchers. |
 | `voice/` | Optional OpenWakeWord listener, Whistle speech recognition through the Needle ARM64 runner, audio handling, and TTS components. |
 | `knowledge_hub/` | Local Flask document library with SQLite full-text search, supported document extraction, and an upload/search page. |
 | `jarvis_http_bridge.py` | Optional token-protected localhost HTTP bridge for chat and transient screen-state data. |
+| `android-screen-cast/` | Android JARVIS Command Center source: animated plasma core, direct voice bridge, screen capture/control, mission telemetry, command input, and OAuth connector actions. |
 | `jarvis_bridge.py`, `jarvis_web.py`, `web/`, `web-ip.py` | Additional bridge/web entry points and web assets; these are separate from the default terminal workflow. |
 | `osint/` | Pluggable OSINT adapters, registry/team orchestration, and result formatting. Optional dependencies are listed separately. |
 | `workers/` | Worker registry and adapters for supported external/local coding or task workers, including OpenCode and OWL integration points. |
